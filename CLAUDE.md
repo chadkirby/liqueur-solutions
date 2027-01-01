@@ -9,9 +9,9 @@ Run `mise install` once to get the Node and pnpm versions pinned in `devEngines`
 - `pnpm lint` - Run ESLint and Prettier checks
 - `pnpm format` - Fix formatting issues
 - `pnpm test` - Run Playwright tests
-- `pnpm test:unit` - Run Vitest unit tests
-- `pnpm test:unit src/lib/mixture.test.ts` - Run specific test file
-- `pnpm test:unit -t "can add one ingredient"` - Run specific test
+- `pnpm vitest run` - Run Vitest unit tests
+- `pnpm vitest run src/lib/mixture.test.ts` - Run specific test file
+- `pnpm vitest run -t "can add one ingredient"` - Run specific test
 - `pnpm check:all` - Run type check, unit tests, and e2e tests
 
 ## Code Style Guidelines
