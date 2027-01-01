@@ -3,7 +3,6 @@ import { SubstanceComponent } from './ingredients/substance-component.js';
 import { solveMassForVolume, solver } from './solver.js';
 import { brixToSyrupProportion, capitalize, format, round } from './utils.js';
 import {
-	getAcidBaseRole,
 	isAcidId,
 	isSweetenerId,
 	type SubstanceId,
@@ -452,7 +451,7 @@ export class Mixture implements CommonComponent {
 			case 'mass':
 				return true;
 			case 'pH':
-				return this.eachSubstance().some((x) => getAcidBaseRole(x.substanceId) !== null);
+				return this.eachSubstance().some((x) => isAcidId(x.substanceId));
 			default:
 				key satisfies never;
 				return false;
