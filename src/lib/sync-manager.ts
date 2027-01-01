@@ -8,7 +8,15 @@ errorEmitter.on('error', (message: string) => {
 	console.error('Sync error: ' + message);
 });
 
-export const syncManager = new SyncManager({
+class AppSyncManager extends SyncManager<any, any, any> {
+	/** Whether a collection has ever been synced in this browser, signed in now or not */
+	async hasSynced(collectionName: string) {
+		await this.isReady();
+		return !!this.snapshots.findOne({ collectionName }, { reactive: false });
+	}
+}
+
+export const syncManager = new AppSyncManager({
 	autostart: false,
 	debounceTime: 1000,
 	dataAdapter: new DefaultDataAdapter({ storage: openStorage }),

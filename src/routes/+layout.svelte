@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { Clerk } from '@clerk/clerk-js';
+	import { page } from '$app/state';
 	import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
 	import { writable } from 'svelte/store';
 	import { setContext } from 'svelte';
@@ -22,6 +23,12 @@
 	// Make them available to all descendants via context
 	setContext<ClerkContext>(CLERK_CONTEXT_KEY, { instance: clerkInstance, user: clerkUser });
 
+	function removeTempFiles() {
+		persistenceContext
+			.removeTempFiles(() => page.params.id)
+			.catch((e) => console.error('Failed to delete old mixtures', e));
+	}
+
 	onMount(() => {
 		console.log('Clerk mount');
 		// Instantiate Clerk on first mount
@@ -41,23 +48,14 @@
 				clerkUser.set(user ?? null);
 				if (user) {
 					console.log('User signed in:', user.id);
-					persistenceContext.startSync();
+					persistenceContext.startSync().then(removeTempFiles);
 				} else {
 					persistenceContext.stopSync();
 				}
 			});
 		});
 
-		if (persistenceContext.mixtureFiles) {
-			const aMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-			try {
-				persistenceContext.mixtureFiles.removeMany({
-					$and: [{ updated: { $lt: aMonthAgo } }, { starred: { $ne: true } }],
-				});
-			} catch (e) {
-				console.error('FilesDb janitor error', e);
-			}
-		}
+		removeTempFiles();
 
 		// Clean up when this layout is unmounted
 		return () => {

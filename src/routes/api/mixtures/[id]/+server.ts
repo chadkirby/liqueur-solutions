@@ -70,7 +70,7 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	}
 };
 
-// delete the mixture with the given id
+// delete the mixture with the given id, and its ingredients
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const mixtureId = params.id;
 	const d1 = getDB();
@@ -81,8 +81,10 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 	}
 
 	try {
-		const stmt = d1.prepare('DELETE FROM mixtures WHERE userid = ? AND id = ?');
-		await stmt.bind(userId, mixtureId).run();
+		await d1.batch([
+			d1.prepare('DELETE FROM mixtures WHERE userid = ? AND id = ?').bind(userId, mixtureId),
+			d1.prepare('DELETE FROM ingredients WHERE userid = ? AND mx_id = ?').bind(userId, mixtureId),
+		]);
 		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[DELETE] Error processing mixture:`, err.message, err);
