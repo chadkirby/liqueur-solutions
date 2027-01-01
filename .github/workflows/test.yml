@@ -4,7 +4,7 @@ on: [push] # Run on all pushes
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # ubuntu-latest is 26.04, which this Playwright version does not support
     environment: Preview
     # Environment variables available to all steps in this job
     env:
@@ -61,12 +61,9 @@ jobs:
       - name: Run Unit Tests
         run: pnpm test:unit
 
-      # Install Playwright if not in cache
+      # System libraries are not in the cache, so they are always installed
       - name: Install Playwright
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          pnpm playwright install
-          pnpm playwright install-deps
+        run: pnpm playwright install --with-deps chromium webkit
 
       # Run E2E tests
       - name: Run Playwright Tests

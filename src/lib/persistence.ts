@@ -96,8 +96,16 @@ export const persistenceContext = {
 	getIngredientsCollection(mxId: string) {
 		return getIngredientsCollection(mxId);
 	},
-	async isReady() {
+	/**
+	 * Resolves once storage has finished loading. SignalDB can silently drop a write made while a
+	 * collection is still loading, so wait for this before writing. Pass a mixture ID to wait for
+	 * that mixture's ingredients too.
+	 */
+	async isReady(mxId?: string) {
 		if (!browser) return; // Ensure this runs only in the browser
+		// Only open collections can be waited for, so open the ones the caller relies on.
+		getMixturesCollection();
+		if (mxId) getIngredientsCollection(mxId);
 		await Promise.all([
 			syncManager.isReady(),
 			...Array.from(collections.values()).map((c) => c.isReady()),
@@ -127,10 +135,20 @@ export const persistenceContext = {
 		if (!mx) return null; // Not found
 		const ingredientsCollection = getIngredientsCollection(id);
 		if (!ingredientsCollection) return null; // No ingredients collection for this ID
-		await persistenceContext.isReady();
+		await persistenceContext.isReady(id);
 		const ingredients = getIngredientsCollection(id)?.find({}).fetch() || [];
 		return { mx, ingredients };
 	},
+	/**
+	 * Save a mixture whose collections may not be open yet, such as a new or imported one.
+	 */
+	async createMx(item: { id: string; name: string; mixture: Mixture; starred: boolean }) {
+		await persistenceContext.isReady(item.id);
+		return persistenceContext.upsertMx(item);
+	},
+	/**
+	 * Save a mixture that is already open. Use createMx() unless isReady(item.id) has resolved.
+	 */
 	upsertMx(
 		item: { id: string; name: string; mixture: Mixture; starred: boolean },
 		extras?: Partial<FileDataV2>,

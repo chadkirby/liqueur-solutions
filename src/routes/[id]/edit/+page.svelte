@@ -9,6 +9,7 @@
 	import { Mixture } from '$lib/mixture.js';
 	import { persistenceContext } from '$lib/persistence.js';
 	import { getIngredientHash } from '$lib/data-format.js';
+	import { isStorageId } from '$lib/storage-id.js';
 	import { MIXTURE_STORE_CONTEXT_KEY, type MixtureStoreContext } from '$lib/contexts.js';
 	import type { ServerLoadData } from './types.js';
 
@@ -26,7 +27,7 @@
 			return; // No server mixture data to sync
 		}
 
-		await persistenceContext.isReady();
+		await persistenceContext.isReady(data.storeId);
 
 		// Check if server data is newer than local data
 		const localMixture = persistenceContext.mixtureFiles?.findOne(
@@ -84,6 +85,8 @@
 
 	const mixtureStoreOrErr: MixtureStore | { error: string } = $derived.by(() => {
 		const mxId = page.params.id;
+		// Looking up a mixture opens a database for its ID, so skip IDs that can't exist.
+		if (!isStorageId(mxId)) return { error: `Mixture with ID ${mxId} not found` };
 		const mxData = persistenceContext.mixtureFiles?.findOne({ id: mxId });
 		const ingredients = persistenceContext.getIngredientsCollection(mxId)?.find({}).fetch() ?? [];
 		if (!mxData) return { error: `Mixture with ID ${mxId} not found` };
@@ -120,7 +123,7 @@
 	const error = $derived('error' in mixtureStoreOrErr ? mixtureStoreOrErr.error : null);
 
 	onMount(async () => {
-		await persistenceContext.isReady();
+		await persistenceContext.isReady(isStorageId(page.params.id) ? page.params.id : undefined);
 		// Sync server data first if available
 		if (serverData.serverMixture) {
 			await syncServerData(serverData);
