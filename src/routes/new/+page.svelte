@@ -22,9 +22,7 @@
 
 		const id = generateStorageId();
 
-		await persistenceContext.isReady();
-
-		persistenceContext.upsertMx({
+		await persistenceContext.createMx({
 			id,
 			name,
 			mixture,

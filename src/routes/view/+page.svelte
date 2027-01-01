@@ -11,8 +11,7 @@
 		if (!mixture.isValid) throw new Error("Can't load invalid mixture");
 
 		const id = generateStorageId();
-		await persistenceContext.isReady();
-		persistenceContext.upsertMx({
+		await persistenceContext.createMx({
 			id,
 			name,
 			mixture,

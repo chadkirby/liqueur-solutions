@@ -136,7 +136,7 @@
 		const hash = getIngredientHash(mx, ingredients);
 		if (persistenceContext.mixtureFiles.findOne({ hash })) return;
 		const mixture = Mixture.deserialize(mx.rootIngredientId, ingredients);
-		await persistenceContext.upsertMx({ id: mx.id, name: mx.name, mixture, starred: true });
+		await persistenceContext.createMx({ id: mx.id, name: mx.name, mixture, starred: true });
 	}
 
 	$effect(() => {

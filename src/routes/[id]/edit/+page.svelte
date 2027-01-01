@@ -26,7 +26,7 @@
 			return; // No server mixture data to sync
 		}
 
-		await persistenceContext.isReady();
+		await persistenceContext.isReady(data.storeId);
 
 		// Check if server data is newer than local data
 		const localMixture = persistenceContext.mixtureFiles?.findOne(
@@ -120,7 +120,7 @@
 	const error = $derived('error' in mixtureStoreOrErr ? mixtureStoreOrErr.error : null);
 
 	onMount(async () => {
-		await persistenceContext.isReady();
+		await persistenceContext.isReady(page.params.id);
 		// Sync server data first if available
 		if (serverData.serverMixture) {
 			await syncServerData(serverData);
