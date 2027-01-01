@@ -40,7 +40,7 @@ export function clamp(value: number, min: number, max: number) {
 
 /** return a power of 10 or 5 that close to 1% of the given value
  */
-function findStep(value: number, max = Infinity) {
+function findStep(value: number) {
 	const step = Math.max(0.01, value * 0.01);
 	const closest10 = Math.pow(10, Math.round(Math.log10(step)));
 	if (step < 1) return closest10;

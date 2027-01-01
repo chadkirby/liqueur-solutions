@@ -1,4 +1,4 @@
-import { test, assert, describe, expect } from 'vitest';
+import { test, assert, describe } from 'vitest';
 import { Mixture } from './mixture.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
 

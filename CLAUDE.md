@@ -6,8 +6,8 @@ Run `mise install` once to get the Node and pnpm versions pinned in `devEngines`
 
 - `pnpm dev` - Start development server
 - `pnpm build` - Build for production
-- `pnpm lint` - Run ESLint and Prettier checks
-- `pnpm format` - Fix formatting issues
+- `pnpm lint` - Run oxlint
+- `pnpm format` - Format with oxfmt (`pnpm format:check` only checks)
 - `pnpm test` - Run Playwright tests
 - `pnpm vitest run` - Run Vitest unit tests
 - `pnpm vitest run src/lib/mixture.test.ts` - Run specific test file

@@ -48,7 +48,7 @@ export function deserializeFromUrl(
 } {
 	const params = typeof qs === 'string' ? new URLSearchParams(qs) : qs;
 	name = name || params.get('name') || '';
-	const { mx, ingredients } = decompress(params, name);
+	const { mx, ingredients } = decompress(params);
 	const mixture = Mixture.deserialize(mx.rootIngredientId, ingredients);
 	return { name, mixture };
 }
@@ -56,7 +56,7 @@ export function deserializeFromUrl(
 /**
  * Decompresses a gz parameter from a URL into a mixture.
  */
-export function decompress(qs: Pick<URLSearchParams, 'get'>, name: string) {
+export function decompress(qs: Pick<URLSearchParams, 'get'>) {
 	const gz = qs.get('gz');
 	if (!gz) {
 		throw new Error('No compressed data found');

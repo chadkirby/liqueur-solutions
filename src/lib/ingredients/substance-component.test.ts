@@ -1,6 +1,5 @@
 import { describe, it, expect, test, assert } from 'vitest';
 
-import { Substances } from './substances.js';
 import { SubstanceComponent } from './substance-component.js';
 
 describe('SubstanceComponent', () => {

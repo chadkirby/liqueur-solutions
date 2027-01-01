@@ -91,8 +91,6 @@ describe('UndoRedo', () => {
 
 	it('should respect maximum stack size', () => {
 		const undoRedo = new UndoRedo<number>();
-		let value = 0;
-
 		// Add more than 100 operations
 		for (let i = 0; i < 110; i++) {
 			undoRedo.push(
@@ -100,7 +98,6 @@ describe('UndoRedo', () => {
 				(v) => v - 1,
 				(v) => v + 1,
 			);
-			value++;
 		}
 
 		// Force immediate commit of any pending operations

@@ -12,7 +12,7 @@ export function deepGet(getter: (mx: Mixture) => number | false, mixture: Mixtur
 	return false;
 }
 
-export function deepSet<T>(setter: (mx: Mixture) => boolean, mixture: Mixture): boolean {
+export function deepSet(setter: (mx: Mixture) => boolean, mixture: Mixture): boolean {
 	const wasSet = setter(mixture);
 	if (wasSet) return true;
 	for (const { ingredient } of mixture.eachIngredient()) {
