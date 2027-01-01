@@ -47,14 +47,7 @@
 </script>
 
 <main class="flex flex-col gap-x-2 gap-y-2 mt-4 mb-20" data-testid="mixture-list">
-	<section
-		class="
-			flex flex-row
-			items-center
-			gap-x-2
-			mb-2
-			"
-	>
+	<section class="flex flex-row items-center gap-x-2 mb-2">
 		<Button onclick={handleStar}>
 			{#if isStarred}
 				<Tooltip color="default" offset={6} triggeredBy="#saved-star">

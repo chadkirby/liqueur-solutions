@@ -85,9 +85,9 @@
 		// simple syrup is a mixture of sweetener and water
 		return Boolean(
 			isMixture(thing.item) &&
-				isSyrup(thing.item) &&
-				thing.item.size === 2 &&
-				thing.item.substances.length === 2,
+			isSyrup(thing.item) &&
+			thing.item.size === 2 &&
+			thing.item.substances.length === 2,
 		);
 	}
 
@@ -105,19 +105,20 @@
 <div>
 	<div class="flex flex-row justify-start items-center gap-3 mb-1.5 no-print">
 		<Button isActive={editMode} class="py-1 px-4 border-1 !justify-start" onclick={toggleEditMode}>
-			<span class="text-xs font-normal text-primary-500 dark:text-primary-400 leading-3"
-				>Add/Remove</span
-			>
+			<span class="text-xs font-normal text-primary-500 dark:text-primary-400 leading-3">
+				Add/Remove
+			</span>
 		</Button>
 		{#if parentId !== null}
 			<Button
 				class="py-1 px-1.5 border-1 !justify-start gap-1"
 				onclick={() =>
-					mixture && (window.location.href = serializeToUrl(mixtureName, mixture).toString())}
+					mixture && (window.location.href = serializeToUrl(mixtureName, mixture).toString())
+				}
 			>
-				<span class="italic text-xs font-normal text-primary-500 dark:text-primary-400 leading-3"
-					>Open a copy</span
-				>
+				<span class="italic text-xs font-normal text-primary-500 dark:text-primary-400 leading-3">
+					Open a copy
+				</span>
 			</Button>
 		{/if}
 	</div>
@@ -308,8 +309,9 @@
 								{#if volumePct >= 0.1}
 									<td class={[tdClass, 'pr-2']}>{volumePct.toFixed(1)}<span>%</span></td>
 								{:else}
-									<td class={[tdClass, 'pr-2']}>{(volumePct * 10000).toFixed(0)}<span>ppm</span></td
-									>
+									<td class={[tdClass, 'pr-2']}>
+										{(volumePct * 10000).toFixed(0)}<span>ppm</span>
+									</td>
 								{/if}
 							</tr>
 						{/each}

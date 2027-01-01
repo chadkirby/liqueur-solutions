@@ -4,5 +4,6 @@
 	"singleQuote": true,
 	"printWidth": 100,
 	"sortPackageJson": false,
+	"overrides": [{ "files": ["*.jsonc"], "options": { "trailingComma": "none" } }],
 	"ignorePatterns": ["patches/**", "pnpm-lock.yaml"]
 }

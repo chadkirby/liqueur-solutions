@@ -46,4 +46,3 @@ export function v1ToV2(data: FileDataV1): { mx: FileDataV2; ingredients: Ingredi
 	});
 	return { mx, ingredients };
 }
-

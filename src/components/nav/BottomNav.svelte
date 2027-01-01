@@ -52,23 +52,7 @@
 </script>
 
 <nav
-	class="
-		w-full
-		z-30
-		border-primary-200
-		dark:bg-primary-700
-		dark:border-primary-600
-		fixed
-		h-16
-		max-w-lg
-		-translate-x-1/2
-		rtl:translate-x-1/2
-		bg-white
-		border
-		rounded-full
-		bottom-4
-		start-1/2
-		"
+	class="w-full z-30 border-primary-200 dark:bg-primary-700 dark:border-primary-600 fixed h-16 max-w-lg -translate-x-1/2 rtl:translate-x-1/2 bg-white border rounded-full bottom-4 start-1/2"
 >
 	<section class="h-full max-w-lg mx-auto flex items-center justify-around">
 		<button
@@ -132,9 +116,9 @@
 <Tooltip color="default" offset={6} triggeredBy="#undo-button">Undo</Tooltip>
 <Tooltip color="default" offset={6} triggeredBy="#redo-button">Redo</Tooltip>
 <Tooltip color="default" offset={6} triggeredBy="#new-button">Create a new mixture</Tooltip>
-<Tooltip color="default" offset={6} triggeredBy="#open-copy-button"
-	>Open a copy of this mixture</Tooltip
->
+<Tooltip color="default" offset={6} triggeredBy="#open-copy-button">
+	Open a copy of this mixture
+</Tooltip>
 <Tooltip color="default" offset={6} triggeredBy="#file-drawer-button">
 	Show saved mixture files
 </Tooltip>
