@@ -4,7 +4,7 @@ on: [push] # Run on all pushes
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # ubuntu-latest is 26.04, which this Playwright version does not support
     environment: Preview
     # Environment variables available to all steps in this job
     env:
