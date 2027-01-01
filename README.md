@@ -21,5 +21,3 @@ pnpm build      # build for production
 pnpm preview    # serve the production build
 pnpm check:all  # type check, unit tests and browser tests
 ```
-
-Cloudflare Pages does not read `devEngines`, so its project settings need `PNPM_VERSION` set to the same version as `package.json`.
