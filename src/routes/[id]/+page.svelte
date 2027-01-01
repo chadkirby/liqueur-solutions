@@ -6,7 +6,6 @@
 	import { page } from '$app/state';
 	import { deserializeFromUrl } from '#lib/url-serialization.js';
 
-
 	onMount(async () => {
 		const pathname = decodeURIComponent(page.url.pathname.split('/').pop() || '');
 		const { mixture, name } = deserializeFromUrl(page.url.searchParams, pathname);

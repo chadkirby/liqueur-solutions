@@ -4,8 +4,11 @@ import type { ZodMiniType, infer as ZodInfer } from 'zod/v4-mini';
 
 Collection.setFieldTracking(true);
 
-interface SchemaCollectionOptions<T extends ZodMiniType<BaseItem<I>>, I, U = ZodInfer<T>>
-	extends CollectionOptions<ZodInfer<T>, I, U> {
+interface SchemaCollectionOptions<
+	T extends ZodMiniType<BaseItem<I>>,
+	I,
+	U = ZodInfer<T>,
+> extends CollectionOptions<ZodInfer<T>, I, U> {
 	schema: T;
 }
 

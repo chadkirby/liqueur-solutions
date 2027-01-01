@@ -20,9 +20,9 @@
 	}
 </script>
 
-<Tooltip color="default" offset={6} triggeredBy={`#componentId-${componentId}-remove`}
-	>Remove {name}</Tooltip
->
+<Tooltip color="default" offset={6} triggeredBy={`#componentId-${componentId}-remove`}>
+	Remove {name}
+</Tooltip>
 <button
 	class="h-4"
 	id={`componentId-${componentId}-remove`}

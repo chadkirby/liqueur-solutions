@@ -1,9 +1,5 @@
 import { error } from '@sveltejs/kit';
-import {
-	zFileDataV2,
-	zIngredientItem,
-	type IngredientItemData,
-} from '#lib/data-format.js';
+import { zFileDataV2, zIngredientItem, type IngredientItemData } from '#lib/data-format.js';
 import type { D1Database } from './cf-bindings.js';
 
 export async function getIngredient(

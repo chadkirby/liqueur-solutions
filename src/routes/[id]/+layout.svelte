@@ -5,16 +5,16 @@
 	import { isStorageId } from '#lib/storage-id.js';
 
 	const mxId = isStorageId(page.params.id) ? page.params.id : null;
-  if (mxId) persistenceContext.getIngredientsCollection(mxId);
+	if (mxId) persistenceContext.getIngredientsCollection(mxId);
 
 	interface Props {
 		children?: Snippet;
 	}
 	let { children }: Props = $props();
 
-  onMount(async () => {
-    await persistenceContext.isReady();
-  });
+	onMount(async () => {
+		await persistenceContext.isReady();
+	});
 </script>
 
 {@render children?.()}

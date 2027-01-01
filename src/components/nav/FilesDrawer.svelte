@@ -115,10 +115,21 @@
 	async function handleExport() {
 		// download a json file with all the shown files
 		const data = files?.filter((f) => f.starred) || [];
-		const exportData: Array<UnifiedSerializationDataV2 | null> = await Promise.all(data.map((f) => {
-			return persistenceContext.getExportData(f.id);
-		}));
-		const blob = new Blob([JSON.stringify(exportData.filter((f) => f), null, 2)], { type: 'application/json' });
+		const exportData: Array<UnifiedSerializationDataV2 | null> = await Promise.all(
+			data.map((f) => {
+				return persistenceContext.getExportData(f.id);
+			}),
+		);
+		const blob = new Blob(
+			[
+				JSON.stringify(
+					exportData.filter((f) => f),
+					null,
+					2,
+				),
+			],
+			{ type: 'application/json' },
+		);
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;
@@ -170,27 +181,13 @@
 <Portal target="body">
 	<Drawer {drawerStatus} {closeDrawer} backdrop={true} class="flex flex-col h-full p-0">
 		<div
-			class="
-			sticky
-			top-0
-			bg-white
-			border-primary-200
-			dark:bg-primary-700
-			dark:border-primary-600
-			border-b
-			z-10"
+			class="sticky top-0 bg-white border-primary-200 dark:bg-primary-700 dark:border-primary-600 border-b z-10"
 		>
 			<Drawerhead onclick={closeDrawer}>
 				<section class="flex flex-col items-center">
 					<h5
 						id="drawer-label"
-						class="
-						inline-flex
-						items-center
-						p-4
-						text-lg
-						font-semibold
-						text-primary-500 dark:text-primary-400"
+						class="inline-flex items-center p-4 text-lg font-semibold text-primary-500 dark:text-primary-400"
 					>
 						Saved Mixtures
 					</h5>
@@ -200,8 +197,9 @@
 						<label
 							for="show-temp-files"
 							class="text-sm text-primary-500 dark:text-primary-400 cursor-pointer"
-							>Show temp files</label
 						>
+							Show temp files
+						</label>
 					</div>
 				</section>
 			</Drawerhead>
@@ -218,24 +216,8 @@
 					hour12: true,
 				})}
 				{@const isCurrent = id === mixtureStore?.storeId}
-				<div
-					class="
-					flex flex-col
-					pb-1
-					border-b-secondary-200
-					dark:border-b-primary-600
-					border-b-2
-					"
-				>
-					<div
-						class="
-							flex flex-col
-							items-start
-							mb-1
-							w-full
-							text-sm
-						"
-					>
+				<div class="flex flex-col pb-1 border-b-secondary-200 dark:border-b-primary-600 border-b-2">
+					<div class="flex flex-col items-start mb-1 w-full text-sm">
 						<div class="flex flex-row items-center w-full">
 							<Button onclick={() => persistenceContext.toggleStar(id)}>
 								{#if starred}
@@ -245,9 +227,9 @@
 								{/if}
 							</Button>
 							<span class="text-primary-800 dark:text-primary-400 font-medium ml-2">{name}</span>
-							<span class="text-primary-600 dark:text-primary-600 text-xs ml-auto"
-								>({lastAccess})</span
-							>
+							<span class="text-primary-600 dark:text-primary-600 text-xs ml-auto">
+								({lastAccess})
+							</span>
 						</div>
 						<span class="text-xs text-primary-800 dark:text-primary-400">{desc}</span>
 					</div>
@@ -313,6 +295,6 @@
 					<Fileupload bind:files={importFiles} />
 				</section>
 			</div>
-		</div></Drawer
-	>
+		</div>
+	</Drawer>
 </Portal>

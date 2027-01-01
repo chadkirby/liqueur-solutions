@@ -143,7 +143,10 @@ describe('/api/ingredients/[mxId]/[id] endpoint', () => {
 				locals,
 				request: { json: vi.fn().mockResolvedValue(validData) },
 			} as any;
-			vi.spyOn(zIngredientItem, 'safeParse').mockReturnValue({ success: true, data: validData } as any);
+			vi.spyOn(zIngredientItem, 'safeParse').mockReturnValue({
+				success: true,
+				data: validData,
+			} as any);
 			mockBoundStatement.run.mockResolvedValueOnce({ success: true });
 
 			const response = await server.PUT(event);
@@ -164,7 +167,10 @@ describe('/api/ingredients/[mxId]/[id] endpoint', () => {
 				locals,
 				request: { json: vi.fn().mockResolvedValue(validData) },
 			} as any;
-			vi.spyOn(zIngredientItem, 'safeParse').mockReturnValue({ success: true, data: validData } as any);
+			vi.spyOn(zIngredientItem, 'safeParse').mockReturnValue({
+				success: true,
+				data: validData,
+			} as any);
 			mockBoundStatement.run.mockRejectedValueOnce(new Error('Database fail'));
 
 			await expect(server.PUT(event)).rejects.toThrow('Database fail');

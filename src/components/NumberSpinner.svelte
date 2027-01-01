@@ -39,9 +39,7 @@
 	let isKeyboardEditing = $state(false);
 	let touchStartTime = $state(0);
 	let formattedValue = $derived(
-		isKeyboardEditing
-			? value.toFixed(digitsForDisplay(value, minMax.max))
-			: format(value),
+		isKeyboardEditing ? value.toFixed(digitsForDisplay(value, minMax.max)) : format(value),
 	);
 	let input: HTMLInputElement | null = $state(null);
 

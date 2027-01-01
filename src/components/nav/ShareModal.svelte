@@ -120,8 +120,10 @@
 						color="light"
 						class="p-1"
 						href={downloadUrl}
-						download={(mixtureStore.name || 'my-mixture') + '.png'}>Download QR Code</Button
+						download={(mixtureStore.name || 'my-mixture') + '.png'}
 					>
+						Download QR Code
+					</Button>
 				{/if}
 			</div>
 		</div>

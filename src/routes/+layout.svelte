@@ -52,10 +52,7 @@
 			const aMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 			try {
 				persistenceContext.mixtureFiles.removeMany({
-					$and: [
-						{ updated: { $lt: aMonthAgo } },
-						{ starred: { $ne: true } }
-					]
+					$and: [{ updated: { $lt: aMonthAgo } }, { starred: { $ne: true } }],
 				});
 			} catch (e) {
 				console.error('FilesDb janitor error', e);

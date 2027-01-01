@@ -76,8 +76,9 @@
 	volume: number,
 	brix: number,
 )}
-	<Tooltip color="default" offset={6} triggeredBy={`#edit-brix-${ingredient.id}`}>Sweetness</Tooltip
-	>
+	<Tooltip color="default" offset={6} triggeredBy={`#edit-brix-${ingredient.id}`}>
+		Sweetness
+	</Tooltip>
 
 	<VolumeSpinner {mixtureStore} class={numericBase} {volume} ingredientId={ingredient.id} />
 
