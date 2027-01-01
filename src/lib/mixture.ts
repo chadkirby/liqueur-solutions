@@ -544,12 +544,13 @@ export class Mixture implements CommonComponent {
 
 	getDensity() {
 		const totalMass = this.mass;
-		const substanceMap = this.makeSubstanceMap();
-		let density = 0;
-		for (const { mass, item } of substanceMap.values()) {
+		if (totalMass === 0) return 0;
+		// start with water, and add the difference that everything else makes
+		let density = 1;
+		for (const [substanceId, { mass, item }] of this.makeSubstanceMap()) {
+			if (substanceId === 'water') continue;
 			const weightPercent = Math.max(0, Math.min(1, mass / totalMass));
-			const partialDensity = item.partialSolutionDensity(weightPercent);
-			density += partialDensity;
+			density += item.partialSolutionDensity(weightPercent);
 		}
 		return density;
 	}

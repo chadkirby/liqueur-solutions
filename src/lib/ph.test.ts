@@ -171,7 +171,6 @@ describe('ethanol', () => {
 	});
 
 	test('works without water', () => {
-		// Passes the volume because Mixture can't calculate it without water.
 		const { substances } = makeMixture(['ethanol', 99], ['citric-acid', 1.9212]);
 		// uses the largest shift that we have data for
 		const expected = calculatePh({

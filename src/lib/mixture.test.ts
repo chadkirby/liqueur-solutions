@@ -273,3 +273,23 @@ test('can clone', () => {
 	const clone = mx.clone();
 	assert.deepEqual(clone, mx, 'clone');
 });
+
+describe('volume without water', () => {
+	test('a sweetener on its own', () => {
+		const mx = new Mixture().addIngredient({
+			name: 'sugar',
+			mass: 100,
+			item: SubstanceComponent.new('sucrose'),
+		});
+		assert.approximately(mx.volume, 63.2, 0.1);
+	});
+
+	test('a mixture with no mass', () => {
+		const mx = new Mixture().addIngredient({
+			name: 'sugar',
+			mass: 0,
+			item: SubstanceComponent.new('sucrose'),
+		});
+		assert.equal(mx.volume, 0);
+	});
+});
