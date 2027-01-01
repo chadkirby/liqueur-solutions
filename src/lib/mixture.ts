@@ -379,7 +379,9 @@ export class Mixture implements CommonComponent {
 						item: subSubstance.item,
 						mass: (subSubstance.mass / subMixture.mass) * ingredientMass,
 						ingredientId: ingredient.id,
-						mixtureId: subMixture.id,
+						// the innermost mixture, so that we can recognize citrus juice
+						// at any depth
+						mixtureId: subSubstance.mixtureId,
 					};
 				}
 			}
@@ -518,7 +520,8 @@ export class Mixture implements CommonComponent {
 	}
 
 	/**
-	 * Approximates the pH of the mixture, considering acids and buffer pairs.
+	 * Estimates the pH of the mixture from the balance of charges across all
+	 * of its acids and salts.
 	 *
 	 * @returns The pH of the mixture.
 	 */
@@ -827,9 +830,6 @@ export function isAcidSubstance(
 ): substance is SubstanceComponent {
 	if (!substance) return false;
 	return isAcidId(substance.substanceId);
-}
-export function isAcidicMixture(mx: Mixture) {
-	return mx.eachSubstance().some((x) => x.item.pKa.length > 0);
 }
 
 export function isCitrusMixture(mx: Mixture | null) {

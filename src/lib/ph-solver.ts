@@ -74,11 +74,7 @@ export function getMixturePh(mxVolume: number, substances: DecoratedSubstance[])
 	if (!weakAcids.length) return 7;
 
 	const ethanolFraction = ethanolMass > 0 ? ethanolMass / (ethanolMass + waterMass) : 0;
-	const pKaShift = interpolator(
-		ethanolPkaShift,
-		// the interpolator can't look up the very end of the table
-		Math.min(ethanolFraction, maxEthanolFraction - 1e-9),
-	);
+	const pKaShift = interpolator(ethanolPkaShift, Math.min(ethanolFraction, maxEthanolFraction));
 
 	return calculatePh({ weakAcids, cationMolarity, inertIonicStrength, pKaShift });
 }
@@ -188,7 +184,10 @@ function logActivityCoefficient(z: number, ionicStrength: number): number {
 	return -0.509 * z * z * (sqrtI / (1 + sqrtI) - 0.3 * I);
 }
 
-/** Find where a decreasing function crosses zero. */
+/**
+ * Find where a decreasing function crosses zero. If that's outside of the
+ * range, returns the nearest end of it.
+ */
 function bisect(fn: (x: number) => number, low: number, high: number): number {
 	while (high - low > 1e-9) {
 		const mid = (low + high) / 2;

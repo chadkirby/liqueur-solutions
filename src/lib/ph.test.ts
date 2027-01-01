@@ -4,7 +4,7 @@ import { SubstanceComponent } from './ingredients/substance-component.js';
 import { Acids, type SubstanceId } from './ingredients/substances.js';
 import { citrusFactory, newZeroSyrup } from './mixture-factories.js';
 import { getCitrusPrefix } from './ingredients/citrus-ids.js';
-import { calculatePh } from './ph-solver.js';
+import { calculatePh, getMixturePh } from './ph-solver.js';
 
 function getPh(substanceId: SubstanceId, substanceMass: number, solutionVolume: number) {
 	const mx = new Mixture()
@@ -120,6 +120,39 @@ describe('acids share one solution', () => {
 	});
 });
 
+describe('inert salts', () => {
+	const inertSalts = [
+		'sodium-chloride',
+		'potassium-chloride',
+		'calcium-sulfate',
+		'magnesium-sulfate',
+	] as const;
+
+	test.each(inertSalts)('%s has no pH of its own', (salt) => {
+		assert.equal(makeMixture([salt, 1], ['water', 99]).pH, 7);
+	});
+
+	test.each(inertSalts)('%s lowers the pH of a buffer', (salt) => {
+		const without = makeMixture(['citric-acid', 0.5], ['sodium-citrate', 0.5], ['water', 99]);
+		const withSalt = makeMixture(
+			['citric-acid', 0.5],
+			['sodium-citrate', 0.5],
+			['water', 99],
+			[salt, 0.2],
+		);
+		expect(withSalt.pH).toBeLessThan(without.pH - 0.005);
+	});
+
+	test('a divalent salt has more effect per mole than a monovalent one', () => {
+		const withSalt = (salt: SubstanceId, mass: number) =>
+			makeMixture(['citric-acid', 0.5], ['sodium-citrate', 0.5], ['water', 99], [salt, mass]).pH;
+		// 10 mmol of each
+		expect(withSalt('magnesium-sulfate', 1.2037)).toBeLessThan(
+			withSalt('sodium-chloride', 0.5844) - 0.01,
+		);
+	});
+});
+
 describe('ethanol', () => {
 	// https://pmc.ncbi.nlm.nih.gov/articles/PMC5287090
 	test('raises the pH of a buffer as much as it raises the pKa', () => {
@@ -138,7 +171,15 @@ describe('ethanol', () => {
 	});
 
 	test('works without water', () => {
-		expect(makeMixture(['ethanol', 99], ['citric-acid', 1]).pH).toBeGreaterThan(3);
+		// Passes the volume because Mixture can't calculate it without water.
+		const { substances } = makeMixture(['ethanol', 99], ['citric-acid', 1.9212]);
+		// uses the largest shift that we have data for
+		const expected = calculatePh({
+			weakAcids: [{ molarity: 0.1, pKa: [3.13, 4.76, 6.4] }],
+			pKaShift: 2.535,
+		});
+		assert.approximately(getMixturePh(100, substances), expected, 0.001);
+		assert.approximately(expected, 3.33, 0.02);
 	});
 });
 
@@ -348,6 +389,13 @@ describe('Citrus', () => {
 		expect(juice.pH).toBeCloseTo(2.3, 1);
 		expect(mx.pH, 'pH').toBeCloseTo(2.3, 1);
 	});
+});
+
+test('citrus juice has the same pH at any depth', () => {
+	const juice = citrusFactory.lemon(100);
+	const wrap = (item: Mixture) =>
+		new Mixture(undefined, [{ name: 'wrapper', mass: item.mass, item }]);
+	assert.approximately(wrap(wrap(juice)).pH, juice.pH, 1e-6);
 });
 
 test('super juice', () => {

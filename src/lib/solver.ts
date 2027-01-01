@@ -60,16 +60,7 @@ export function analyze(mixture: Mixture, targets: WorkingTarget): MixtureState 
 	}
 
 	const { abv, brix, volume } = mixture;
-	const keepAcidity = targets.acidity !== undefined;
-	const actual: WorkingTarget = keepAcidity
-		? {
-				abv,
-				brix,
-				volume,
-				molesH: targets.molesH,
-				acidity: getAcidBaseMolarity(volume, mixture.substances),
-			}
-		: targetToWorkingTarget({ abv, brix, volume, pH: mixture.pH });
+	const actual = targetToWorkingTarget({ abv, brix, volume, pH: mixture.pH });
 	// determine the deviation from the target values as a percentage
 	const deviations: WorkingTarget = {
 		abv: getDeviation(actual.abv, targets.abv),
@@ -77,8 +68,9 @@ export function analyze(mixture: Mixture, targets: WorkingTarget): MixtureState 
 		molesH: getDeviation(actual.molesH, targets.molesH),
 		volume: getDeviation(actual.volume, targets.volume),
 	};
-	if (keepAcidity) {
-		deviations.acidity = getDeviation(actual.acidity!, targets.acidity!);
+	if (targets.acidity !== undefined) {
+		actual.acidity = getAcidBaseMolarity(volume, mixture.substances);
+		deviations.acidity = getDeviation(actual.acidity, targets.acidity);
 	}
 
 	const error =
@@ -276,19 +268,23 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 				// determine if, on balance, we need more or less of this
 				// ingredient based on what we need and what it provides
 				let massDelta = 1;
-				const isAcidic = provides.get('acid')! > 0 || provides.get('base')! > 0;
-				for (const [key, value] of provides) {
+				if (
+					targets.acidity !== undefined &&
+					(provides.get('acid')! > 0 || provides.get('base')! > 0)
+				) {
 					// When we're keeping the same acidity, anything that contains an
 					// acid or base (e.g. juice) should only change along with the
 					// others that do, not because it also contains water or sugar.
-					if (targets.acidity !== undefined && isAcidic && key !== 'acid' && key !== 'base') {
-						continue;
-					}
-					const need = needs.get(key)!;
-					if (value > 0 && need > 0 && need !== 1) {
-						massDelta *= need;
-					} else if (value > 0 && need < 0) {
-						massDelta *= -1 / need;
+					// The needs for acid and base are the same, so only apply one.
+					massDelta = needs.get('acid')!;
+				} else {
+					for (const [key, value] of provides) {
+						const need = needs.get(key)!;
+						if (value > 0 && need > 0 && need !== 1) {
+							massDelta *= need;
+						} else if (value > 0 && need < 0) {
+							massDelta *= -1 / need;
+						}
 					}
 				}
 				// scale the mass of the ingredient
