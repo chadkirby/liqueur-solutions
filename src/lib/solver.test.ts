@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, test, assert } from 'vitest';
 import { Mixture } from './mixture.js';
 import { solver, solveMassForVolume, analyze } from './solver.js';
-import { newSpirit } from './mixture-factories.js';
+import { citrusFactory, newPreservative, newSpirit } from './mixture-factories.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
+import type { SubstanceId } from './ingredients/substances.js';
 import type { SolverTarget } from './mixture-types.js';
 
 describe('analyze analyzes deviations', () => {
@@ -147,6 +148,55 @@ describe('Mixture', () => {
 		expect(result.abv).toBeCloseTo(initialAnalysis.abv, 1);
 		expect(result.brix).toBeCloseTo(initialAnalysis.brix, 1);
 		expect(result.pH).toBeCloseTo(3.5, 1);
+	});
+});
+
+describe('changing abv or brix keeps the acidity', () => {
+	const makeLiqueur = (...extras: [SubstanceId, number][]) =>
+		new Mixture(undefined, [
+			{ name: 'spirit', mass: 500, item: newSpirit(500, 40) },
+			{ name: 'sugar', mass: 180, item: SubstanceComponent.new('sucrose') },
+			{ name: 'water', mass: 200, item: SubstanceComponent.new('water') },
+			...extras.map(([id, mass]) => ({ id, name: id, mass, item: SubstanceComponent.new(id) })),
+		]);
+
+	it.each<{ extras: [SubstanceId, number][] }>([
+		{ extras: [['citric-acid', 4]] },
+		{
+			extras: [
+				['citric-acid', 4],
+				['sodium-citrate', 2],
+			],
+		},
+		// has a pH above 7 that barely depends on its concentration
+		{ extras: [['sodium-bicarbonate', 2]] },
+	])('with $extras', ({ extras }) => {
+		const mixture = makeLiqueur(...extras);
+		const { abv, brix, volume } = mixture;
+		const check = (edited: Mixture) => {
+			expect(edited.volume).toBeCloseTo(volume, 0);
+			for (const [id, mass] of extras) {
+				expect(edited.getIngredient(id)!.mass / mass, id).toBeCloseTo(1, 2);
+			}
+		};
+		check(mixture.clone().setAbv(abv - 5)!);
+		check(mixture.clone().setBrix(brix + 1)!);
+	});
+
+	it('with citrus juice and a preservative solution', () => {
+		const mixture = makeLiqueur();
+		const juice = citrusFactory.lemon(30);
+		const preservative = newPreservative(5);
+		mixture.addIngredient({ name: 'lemon', mass: juice.mass, item: juice });
+		mixture.addIngredient({
+			name: 'preservative',
+			mass: preservative.mass,
+			item: preservative,
+		});
+		const edited = mixture.clone().setAbv(mixture.abv - 5)!;
+		for (const { id, mass } of [juice, preservative]) {
+			expect(edited.getIngredientMass(id) / mass).toBeCloseTo(1, 2);
+		}
 	});
 });
 

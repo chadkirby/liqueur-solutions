@@ -3,8 +3,8 @@ import { SubstanceComponent } from './ingredients/substance-component.js';
 import { AnnealingSolver } from 'abstract-sim-anneal';
 import { rollbar } from '$lib/rollbar';
 import type { SolverTarget } from './mixture-types.js';
-import { getAcidGroups, type AcidGroups } from './ph-solver.js';
-import { FancyIterator } from './iterator.js';
+import { getAcidBaseRole } from './ingredients/substances.js';
+import { getAcidBaseMolarity } from './ph-solver.js';
 
 type IngredientClass = 'ethanol' | 'sweetener' | 'acid' | 'base' | 'water';
 
@@ -17,6 +17,11 @@ interface WorkingTarget {
 	volume: number;
 	/** between 0-1 */
 	molesH: number;
+	/**
+	 * Total concentration (mol/L) of acids and their salts. If this is set,
+	 * it's used instead of molesH.
+	 */
+	acidity?: number;
 }
 
 export function targetToWorkingTarget(target: SolverTarget): WorkingTarget {
@@ -54,12 +59,17 @@ export function analyze(mixture: Mixture, targets: WorkingTarget): MixtureState 
 		throw new Error('Target volume must be greater than 0');
 	}
 
-	const actual: WorkingTarget = targetToWorkingTarget({
-		abv: mixture.abv,
-		brix: mixture.brix,
-		pH: mixture.pH,
-		volume: mixture.volume,
-	});
+	const { abv, brix, volume } = mixture;
+	const keepAcidity = targets.acidity !== undefined;
+	const actual: WorkingTarget = keepAcidity
+		? {
+				abv,
+				brix,
+				volume,
+				molesH: targets.molesH,
+				acidity: getAcidBaseMolarity(volume, mixture.substances),
+			}
+		: targetToWorkingTarget({ abv, brix, volume, pH: mixture.pH });
 	// determine the deviation from the target values as a percentage
 	const deviations: WorkingTarget = {
 		abv: getDeviation(actual.abv, targets.abv),
@@ -67,6 +77,9 @@ export function analyze(mixture: Mixture, targets: WorkingTarget): MixtureState 
 		molesH: getDeviation(actual.molesH, targets.molesH),
 		volume: getDeviation(actual.volume, targets.volume),
 	};
+	if (keepAcidity) {
+		deviations.acidity = getDeviation(actual.acidity!, targets.acidity!);
+	}
 
 	const error =
 		[
@@ -74,7 +87,7 @@ export function analyze(mixture: Mixture, targets: WorkingTarget): MixtureState 
 			deviations.brix,
 			deviations.volume,
 			// compute the error in pH, not moles of H+ ions
-			getDeviation(-Math.log10(actual.molesH), -Math.log10(targets.molesH)),
+			deviations.acidity ?? getDeviation(-Math.log10(actual.molesH), -Math.log10(targets.molesH)),
 		].reduce((acc, v) => acc + v ** 2, 0) ** 0.5;
 
 	return {
@@ -115,7 +128,7 @@ function newNeeds(initializer = 0): Needs {
 	]);
 }
 
-function getNeeds(deviations: WorkingTarget, acidGroups: AcidGroups): Needs {
+function getNeeds(deviations: WorkingTarget, mixture: Mixture): Needs {
 	const scale = 0.5;
 	const needs = newNeeds(1);
 	const needMore = (key: IngredientClass, howmuchMore: number) => {
@@ -143,10 +156,20 @@ function getNeeds(deviations: WorkingTarget, acidGroups: AcidGroups): Needs {
 		needMore('sweetener', -deviations.brix);
 		needLess('water', -deviations.brix);
 	}
-	const bufferPairs = Array.from(acidGroups.values()).filter((g) => g.conjugateBase);
-	if (bufferPairs.length > 0) {
-		const acidMass = bufferPairs.reduce((acc, g) => acc + g.acid.mass, 0);
-		const baseMass = bufferPairs.reduce((acc, g) => acc + g.conjugateBase!.mass, 0);
+	if (deviations.acidity !== undefined) {
+		// adjust acids and bases together, to keep the ratio between them
+		needMore('acid', -deviations.acidity);
+		needMore('base', -deviations.acidity);
+		return needs;
+	}
+	let acidMass = 0;
+	let baseMass = 0;
+	for (const { substanceId, mass } of mixture.eachSubstance()) {
+		const role = getAcidBaseRole(substanceId);
+		if (role === 'acid') acidMass += mass;
+		if (role === 'base') baseMass += mass;
+	}
+	if (baseMass > 0) {
 		if (deviations.molesH > 1) {
 			// if we have too many H+ ions, we are too acidic
 			const delta = deviations.molesH * 0.5;
@@ -180,18 +203,14 @@ function getMixtureProvides(ingredient: Mixture): Needs {
 	const provides = newNeeds(0);
 	const substances = ingredient.makeSubstanceMap();
 	for (const { mass, item: substance } of substances.values()) {
-		for (const [key, value] of getSubstanceProvides(
-			substance,
-			mass,
-			getAcidGroups(ingredient.substances),
-		)) {
+		for (const [key, value] of getSubstanceProvides(substance, mass)) {
 			provides.set(key, provides.get(key)! + value);
 		}
 	}
 
 	return provides;
 }
-function getSubstanceProvides(substance: SubstanceComponent, mass: number, acidGroups: AcidGroups) {
+function getSubstanceProvides(substance: SubstanceComponent, mass: number) {
 	const provides = newNeeds(0);
 	if (substance.substanceId === 'water') {
 		provides.set('water', mass);
@@ -199,14 +218,9 @@ function getSubstanceProvides(substance: SubstanceComponent, mass: number, acidG
 		provides.set('ethanol', mass);
 	} else if (substance.substance.sweetness > 0) {
 		provides.set('sweetener', mass);
-	} else if (acidGroups.has(substance.substanceId)) {
-		provides.set('acid', mass);
-	} else if (
-		new FancyIterator(acidGroups.values()).some(
-			(v) => v.conjugateBase?.substanceId === substance.substanceId,
-		)
-	) {
-		provides.set('base', mass);
+	} else {
+		const role = getAcidBaseRole(substance.substanceId);
+		if (role) provides.set(role, mass);
 	}
 
 	return provides;
@@ -219,13 +233,20 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 	if (otargets.brix !== null && (otargets.brix < 0 || otargets.brix > 100)) {
 		throw new Error('Target Brix must be between 0 and 100');
 	}
-	if (otargets.pH !== null && (otargets.pH < 0 || otargets.pH > 7)) {
-		throw new Error('Target pH must be between 0 and 7');
+	if (otargets.pH !== null && (otargets.pH < 0 || otargets.pH > 14)) {
+		throw new Error('Target pH must be between 0 and 14');
 	}
 
 	const tolerance = 0.0001;
 
 	const targets = targetToWorkingTarget(otargets);
+	if (isClose(otargets.pH, mixture.pH, 1e-6)) {
+		// The pH isn't supposed to change, so what we want is to keep the same
+		// amount of acid. Holding the pH itself wouldn't do that: alcohol raises
+		// the pH of an acid, and in a buffered mixture very different amounts
+		// of acid can have the same pH.
+		targets.acidity = getAcidBaseMolarity(mixture.volume, mixture.substances);
+	}
 
 	let bestState = analyze(mixture.clone(), targets);
 
@@ -244,19 +265,25 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 			}
 
 			const provisionalMixture = mixture.clone();
-			const acidGroups = getAcidGroups(provisionalMixture.substances);
-			const needs = getNeeds(state.deviations, acidGroups);
+			const needs = getNeeds(state.deviations, provisionalMixture);
 			for (const id of ingredientIds) {
 				const ingredient = provisionalMixture.getIngredient(id)!;
 				const currentMass = provisionalMixture.getIngredientMass(id);
 				const provides =
 					ingredient.item instanceof Mixture
 						? getMixtureProvides(ingredient.item)
-						: getSubstanceProvides(ingredient.item, currentMass, acidGroups);
+						: getSubstanceProvides(ingredient.item, currentMass);
 				// determine if, on balance, we need more or less of this
 				// ingredient based on what we need and what it provides
 				let massDelta = 1;
+				const isAcidic = provides.get('acid')! > 0 || provides.get('base')! > 0;
 				for (const [key, value] of provides) {
+					// When we're keeping the same acidity, anything that contains an
+					// acid or base (e.g. juice) should only change along with the
+					// others that do, not because it also contains water or sugar.
+					if (targets.acidity !== undefined && isAcidic && key !== 'acid' && key !== 'base') {
+						continue;
+					}
 					const need = needs.get(key)!;
 					if (value > 0 && need > 0 && need !== 1) {
 						massDelta *= need;
