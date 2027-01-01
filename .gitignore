@@ -14,3 +14,4 @@ vite.config.ts.timestamp-*
 .env.sentry-build-plugin
 test-results
 .wrangler
+*.tsbuildinfo

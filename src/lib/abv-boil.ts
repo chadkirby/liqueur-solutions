@@ -24,7 +24,7 @@ export function abvToBoilTemp(liquidAbv: number): number {
  *
  * @returns The ABV of the solution
  */
-function liquidAbvToVaporABV(liquidAbv: number): number {
+export function liquidAbvToVaporABV(liquidAbv: number): number {
 	let abvPercent = liquidAbv / 100;
 	return Number(
 		100 *
@@ -46,7 +46,7 @@ function liquidAbvToVaporABV(liquidAbv: number): number {
  * @param y - The target value of the function
  * @param fn - The function to find the root of
  */
-function reverse(y: number, fn: (x: number) => number): number {
+export function reverse(y: number, fn: (x: number) => number): number {
 	// Define the convergence tolerance and the maximum number of
 	// iterations to perform
 	const tol = 1e-3;

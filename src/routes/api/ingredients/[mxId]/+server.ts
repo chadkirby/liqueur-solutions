@@ -26,7 +26,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	return Response.json(ingredients);
 };
 
-export const DELETE: RequestHandler = async ({ params, request, locals }) => {
+export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const mxId = params.mxId;
 	if (!mxId) {
 		throw error(400, 'Missing mxId');

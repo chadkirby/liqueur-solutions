@@ -149,7 +149,7 @@
 					try {
 						if ('href' in item && 'name' in item) {
 							const url = new URL(resolveRelativeUrl(item.href));
-							const data = decompress(url.searchParams, item.name);
+							const data = decompress(url.searchParams);
 							await writeUnlessExists(data);
 						} else {
 							const data = deserialize(item);

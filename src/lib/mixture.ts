@@ -27,7 +27,6 @@ import {
 	isMixtureData,
 	isSubstanceData,
 	type IngredientItemData,
-	type MixtureData,
 } from './data-format.js';
 
 export type MixtureEditKeys = 'brix' | 'abv' | 'volume' | 'mass' | 'pH';
@@ -432,7 +431,7 @@ export class Mixture implements CommonComponent {
 	}
 
 	findIngredient(
-		predicate = (item: InMemoryIngredient, i: number) => true,
+		predicate: (item: InMemoryIngredient, i: number) => boolean = () => true,
 	): InMemoryIngredient | undefined {
 		let i = 0;
 		for (const { ingredient } of this.eachIngredient()) {

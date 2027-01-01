@@ -664,12 +664,12 @@ export class MixtureStore {
 				if (!mcx) {
 					throw new Error(`Unable to find component ${id}`);
 				}
-				const newJuice = citrusFactory[newName](
+				const newJuice = citrusFactory[targetCitrus](
 					deepGet((mx) => mx.getIngredientVolume(id), data.mixture) || 0,
 				);
 
 				data.mixture.replaceIngredient(id, {
-					name: newName,
+					name: targetCitrus,
 					mass: newJuice.mass,
 					item: newJuice,
 				});

@@ -2,7 +2,6 @@ import { error } from '@sveltejs/kit';
 import {
 	zFileDataV2,
 	zIngredientItem,
-	type IngredientData,
 	type IngredientItemData,
 } from '#lib/data-format.js';
 import type { D1Database } from './cf-bindings.js';
