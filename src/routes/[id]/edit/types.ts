@@ -1,5 +1,5 @@
-import type { StorageId } from '$lib/storage-id.js';
-import type { FileDataV2, IngredientItemData } from '$lib/data-format.js';
+import type { StorageId } from '#lib/storage-id.js';
+import type { FileDataV2, IngredientItemData } from '#lib/data-format.js';
 
 export type LoadData = {
 	storeId: StorageId;

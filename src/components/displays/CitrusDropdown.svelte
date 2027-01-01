@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Dropdown from './Dropdown.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import type { InMemoryIngredientItem } from '$lib/mixture-types.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import type { InMemoryIngredientItem } from '#lib/mixture-types.js';
 	import {
 		citrusJuiceNames,
 		getCitrusPrefix,
 		makeCitrusPrefix,
 		type CitrusJuiceIdPrefix,
 		type CitrusJuiceName,
-	} from '$lib/ingredients/citrus-ids.js';
+	} from '#lib/ingredients/citrus-ids.js';
 
 	interface Props {
 		componentId: string;

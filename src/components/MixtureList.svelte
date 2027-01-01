@@ -8,10 +8,10 @@
 	import type { ChangeEventHandler } from 'svelte/elements';
 	import MixtureAccordion from './MixtureAccordion.svelte';
 	import TextInput from './ui-primitives/TextInput.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 
 	import AuthButtons from './AuthButtons.svelte';
-	import { persistenceContext } from '$lib/persistence.js';
+	import { persistenceContext } from '#lib/persistence.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;

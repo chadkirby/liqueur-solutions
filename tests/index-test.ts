@@ -250,3 +250,8 @@ test('can open a copy of a mixture and edits are isolated', async ({ page }) => 
 		'Spirit volume in original should not be the copied+edited volume',
 	).not.toBe(copiedSpiritVolumeAfterEdit);
 });
+
+test('the mixtures API finds its database and asks for sign-in', async ({ request }) => {
+	// Without a database, this is a 500, because the API opens the database before it checks sign-in
+	expect((await request.get('/api/mixtures')).status()).toBe(401);
+});

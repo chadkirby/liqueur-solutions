@@ -1,7 +1,7 @@
-import type { Handle, HandleServerError } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { createClerkClient } from '@clerk/backend';
-import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$env/static/public';
-import { CLERK_SECRET_KEY } from '$env/static/private';
+import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
+import { CLERK_SECRET_KEY } from '$app/env/private';
 
 // Initialize Clerk backend client for server-side authentication
 const clerkClient = createClerkClient({
@@ -26,7 +26,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handleError: HandleServerError = ({ error, event }) => {
+export const handleError: HandleServerError = ({ error, event, kind }) => {
+	if (kind !== 'unknown') {
+		// These already have a status and message. Log server failures, but not 401s, 404s and so on.
+		if (error.status >= 500) {
+			console.error('Server error:', {
+				status: error.status,
+				message: error.message,
+				url: event.url.pathname,
+				method: event.request.method,
+			});
+		}
+		return;
+	}
+
 	const e = error as Error;
 	// Log to Cloudflare's built-in logging
 	console.error('Server error:', {
@@ -37,6 +50,6 @@ export const handleError: HandleServerError = ({ error, event }) => {
 	});
 
 	return {
-		message: (error as Error).stack ?? (error as Error).message,
+		message: 'Something went wrong!',
 	};
 };

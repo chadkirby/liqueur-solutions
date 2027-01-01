@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { isMixture, Mixture } from '$lib/mixture.js';
+	import { isMixture, Mixture } from '#lib/mixture.js';
 	import Helper from '../ui-primitives/Helper.svelte';
 	import type { DisplayProps } from './display-props.js';
 	import ReadOnlyValue from '../ReadOnlyValue.svelte';
-	import { format as _format } from '$lib/utils.js';
+	import { format as _format } from '#lib/utils.js';
 	import PhSpinner from './PHSpinner.svelte';
 
 	let {

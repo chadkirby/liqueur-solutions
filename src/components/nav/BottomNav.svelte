@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ShareModal from './ShareModal.svelte';
 	import FilesDrawer from './FilesDrawer.svelte';
-	import { filesDrawer } from '$lib/files-drawer-store.svelte';
+	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
 	import { Tooltip } from 'svelte-5-ui-lib';
 	import {
 		FileOutline,
@@ -11,10 +11,10 @@
 		RedoOutline,
 	} from 'flowbite-svelte-icons';
 	import { goto } from '$app/navigation';
-	import { shareModal } from '$lib/share-modal-store.svelte';
-	import { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import { openFile } from '$lib/open-file.js';
-	import { serializeToUrl } from '$lib/url-serialization.js';
+	import { shareModal } from '#lib/share-modal-store.svelte.ts';
+	import { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import { openFile } from '#lib/open-file.js';
+	import { serializeToUrl } from '#lib/url-serialization.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;
@@ -114,7 +114,7 @@
 				onclick={() => {
 					const copyUrl = serializeToUrl(`${mixtureStore.name} Copy`, mixtureStore.mixture);
 					goto(`${copyUrl.pathname}${copyUrl.search}`, {
-						invalidateAll: true,
+						refreshAll: true,
 					});
 				}}
 			>

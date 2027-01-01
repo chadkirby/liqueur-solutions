@@ -1,11 +1,13 @@
-import { error } from '@sveltejs/kit';
-import { getDB } from '$lib/cf-bindings.js';
-import { getMixture, getAllIngredients } from '$lib/api-utils.js';
+import { error, isHttpError } from '@sveltejs/kit';
+import { getDB } from '#lib/cf-bindings.js';
+import { getMixture, getAllIngredients } from '#lib/api-utils.js';
 import type { ServerLoadData } from './types.js';
 
-export const load = async ({ params, platform, locals }: {
+export const load = async ({
+	params,
+	locals,
+}: {
 	params: { id: string };
-	platform?: any;
 	locals: { userId?: string };
 }): Promise<ServerLoadData> => {
 	if (!params.id) {
@@ -14,8 +16,8 @@ export const load = async ({ params, platform, locals }: {
 
 	const storeId = params.id;
 
-	// Early return if no platform or user (development mode or unauthenticated)
-	if (!platform || !locals.userId) {
+	// Early return if unauthenticated
+	if (!locals.userId) {
 		return {
 			storeId,
 			serverMixture: null,
@@ -25,7 +27,7 @@ export const load = async ({ params, platform, locals }: {
 	}
 
 	try {
-		const d1 = getDB(platform);
+		const d1 = getDB();
 
 		// Fetch mixture and ingredients in parallel
 		const [mixtureResult, ingredientsResult] = await Promise.allSettled([
@@ -51,12 +53,13 @@ export const load = async ({ params, platform, locals }: {
 		};
 	} catch (err) {
 		console.warn('Failed to fetch server data for mixture:', storeId, err);
+		const message = isHttpError(err) ? err.body.message : (err as Error).message;
 		// Don't throw - gracefully degrade to client-only mode
 		return {
 			storeId,
 			serverMixture: null,
 			serverIngredients: null,
-			serverErrors: [`Failed to fetch mixture data: ${(err as Error).message}`],
+			serverErrors: [`Failed to fetch mixture data: ${message}`],
 		};
 	}
 };

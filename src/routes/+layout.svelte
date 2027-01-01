@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { Clerk } from '@clerk/clerk-js';
-	import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$env/static/public';
+	import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
 	import { experimental__simple } from '@clerk/themes';
 	import { writable } from 'svelte/store';
 	import { setContext } from 'svelte';
-	import { persistenceContext } from '$lib/persistence.js';
+	import { persistenceContext } from '#lib/persistence.js';
 
-	import '../app.postcss';
+	import '../app.css';
 	import type { UserResource } from '@clerk/types';
-	import { CLERK_CONTEXT_KEY, type ClerkContext } from '$lib/contexts.js';
+	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 	// Create two stores: one for the Clerk instance, one for the current user.
 	const clerkInstance = writable<Clerk | null>(null);
 	const clerkUser = writable<UserResource | null>(null);

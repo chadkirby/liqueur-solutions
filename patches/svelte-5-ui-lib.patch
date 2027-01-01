@@ -1,0 +1,13 @@
+diff --git a/dist/package.json b/dist/package.json
+index 4cb1e07af58602feb75c095dad8ccfd12c166b95..fc84e1c294a3e1ada94e3ee8f0ff061ca327ea13 100644
+--- a/dist/package.json
++++ b/dist/package.json
+@@ -3,7 +3,7 @@
+   "version": "0.12.6",
+   "description": "Svelte 5 UI Lib is a UI library built from scratch to leverage Svelte 5's runes system, creating smooth, reactive components.",
+   "license": "MIT",
+-  "main": "dist/index.js",
++  "main": "index.js",
+   "homepage": "https://svelte-5-ui-lib.codewithshin.com/",
+   "author": {
+     "name": "Shinichi Okada",

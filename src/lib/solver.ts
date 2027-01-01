@@ -1,7 +1,7 @@
 import { Mixture } from './mixture.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
 import { AnnealingSolver } from 'abstract-sim-anneal';
-import { rollbar } from '$lib/rollbar';
+import { rollbar } from '#lib/rollbar.ts';
 import type { SolverTarget } from './mixture-types.js';
 import { calculateAbvProportions } from './ingredients/density.js';
 import { getAcidBaseRole, type SubstanceId } from './ingredients/substances.js';

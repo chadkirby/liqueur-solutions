@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { format, type FormatOptions } from '$lib/utils.js';
+	import { format, type FormatOptions } from '#lib/utils.js';
 	interface Props {
 		values: Array<number | string>;
 		formatOptions: FormatOptions[];

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { CLERK_CONTEXT_KEY, type ClerkContext } from '$lib/contexts.js';
+	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 
 	// Get Clerk stores from context
 	const clerkStores = getContext<ClerkContext>(CLERK_CONTEXT_KEY);

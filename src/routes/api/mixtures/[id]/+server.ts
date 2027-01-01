@@ -1,19 +1,15 @@
 /**
  * Server-side endpoint for listing a user's files.
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { getDB } from '$lib/cf-bindings.js';
-import { zFileDataV2 } from '$lib/data-format.js';
-import { getMixture } from '$lib/api-utils.js';
+import { getDB } from '#lib/cf-bindings.js';
+import { zFileDataV2 } from '#lib/data-format.js';
+import { getMixture } from '#lib/api-utils.js';
 
-export const GET: RequestHandler = async ({ params, platform, locals }) => {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	const mixtureId = params.id;
-
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -35,17 +31,13 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 					: ''),
 		);
 	}
-	return json(parsed.data);
+	return Response.json(parsed.data);
 };
 
 // update the mixture with the given id
-export const PUT: RequestHandler = async ({ params, request, platform, locals }) => {
+export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	const mixtureId = params.id;
-
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -71,7 +63,7 @@ export const PUT: RequestHandler = async ({ params, request, platform, locals })
 			 VALUES (?, ${fields.map(() => '?').join(', ')})`,
 		);
 		await stmt.bind(userId, ...fields.map((field) => item[field as keyof typeof item])).run();
-		return json({ ok: true });
+		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[PUT] Error processing mixture:`, err.message, err);
 		throw error(err.status ? err.status : 500, `Failed to process PUT: ${err.message}`);
@@ -79,13 +71,9 @@ export const PUT: RequestHandler = async ({ params, request, platform, locals })
 };
 
 // delete the mixture with the given id
-export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
+export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const mixtureId = params.id;
-
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -95,7 +83,7 @@ export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
 	try {
 		const stmt = d1.prepare('DELETE FROM mixtures WHERE userid = ? AND id = ?');
 		await stmt.bind(userId, mixtureId).run();
-		return json({ ok: true });
+		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[DELETE] Error processing mixture:`, err.message, err);
 		throw error(500, `Failed to process DELETE: ${err.message}`);

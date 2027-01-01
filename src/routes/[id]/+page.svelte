@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { persistenceContext } from '$lib/persistence.js';
-	import { generateStorageId } from '$lib/storage-id.js';
+	import { persistenceContext } from '#lib/persistence.js';
+	import { generateStorageId } from '#lib/storage-id.js';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { deserializeFromUrl } from '$lib/url-serialization.js';
+	import { deserializeFromUrl } from '#lib/url-serialization.js';
 
 
 	onMount(async () => {
@@ -19,7 +19,7 @@
 			mixture,
 			starred: false,
 		});
-		goto(`/${id}/edit`, { replaceState: true });
+		goto(`/${id}/edit`, { replace: true });
 	});
 </script>
 

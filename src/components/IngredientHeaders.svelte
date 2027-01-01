@@ -5,11 +5,11 @@
 		InMemoryIngredient,
 		InMemoryMixture,
 		InMemorySubstance,
-	} from '$lib/mixture-types.js';
+	} from '#lib/mixture-types.js';
 	import CitrusDropdown from './displays/CitrusDropdown.svelte';
 	import AcidDropdown from './displays/AcidDropdown.svelte';
 	import SaltDropdown from './displays/SaltDropdown.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { Tooltip } from 'svelte-5-ui-lib';
 	import VolumeSpinner from './displays/VolumeSpinner.svelte';
 	import AbvSpinner from './displays/AbvSpinner.svelte';

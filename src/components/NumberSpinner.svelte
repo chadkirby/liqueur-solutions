@@ -1,7 +1,7 @@
 <!-- NumberSpinner.svelte -->
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { digitsForDisplay } from '$lib/utils.js';
+	import { digitsForDisplay } from '#lib/utils.js';
 
 	interface Props {
 		value: number;

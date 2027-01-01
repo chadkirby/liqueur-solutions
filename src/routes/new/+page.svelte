@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { persistenceContext } from '$lib/persistence.js';
-	import { SubstanceComponent } from '$lib/ingredients/substance-component.js';
-	import { newSpirit } from '$lib/mixture-factories.js';
-	import { componentId, Mixture } from '$lib/mixture.js';
-	import { generateStorageId } from '$lib/storage-id.js';
+	import { persistenceContext } from '#lib/persistence.js';
+	import { SubstanceComponent } from '#lib/ingredients/substance-component.js';
+	import { newSpirit } from '#lib/mixture-factories.js';
+	import { componentId, Mixture } from '#lib/mixture.js';
+	import { generateStorageId } from '#lib/storage-id.js';
 	import { onMount } from 'svelte';
 
 	onMount(async () => {
@@ -28,7 +28,7 @@
 			mixture,
 			starred: false,
 		});
-		goto(`/${id}/edit`, { replaceState: true });
+		goto(`/${id}/edit`, { replace: true });
 	});
 </script>
 

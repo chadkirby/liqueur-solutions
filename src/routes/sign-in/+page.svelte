@@ -4,8 +4,8 @@
 	import type { Writable } from 'svelte/store';
 	import type { Clerk } from '@clerk/clerk-js';
 	import type { UserResource } from '@clerk/types'; // Keep if needed, maybe not here
-	import { browser } from '$app/environment';
-	import { CLERK_CONTEXT_KEY, type ClerkContext } from '$lib/contexts.js';
+	import { browser } from '$app/env';
+	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 
 	interface Props {
 		// This prop is populated with the returned data from the load function

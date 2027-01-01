@@ -2,10 +2,10 @@
 	import VolumeSpinner from './VolumeSpinner.svelte';
 	import AltUnitValue from '../AltUnitValue.svelte';
 	import Helper from '../ui-primitives/Helper.svelte';
-	import { format as _format } from '$lib/utils.js';
-	import { isSweetenerId } from '$lib/ingredients/substances.js';
-	import type { InMemoryIngredientItem } from '$lib/mixture-types.js';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import { format as _format } from '#lib/utils.js';
+	import { isSweetenerId } from '#lib/ingredients/substances.js';
+	import type { InMemoryIngredientItem } from '#lib/mixture-types.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 
 	let {
 		ingredientId,

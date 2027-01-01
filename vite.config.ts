@@ -1,3 +1,5 @@
+import adapter from '@sveltejs/adapter-cloudflare';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import { svelteTesting } from '@testing-library/svelte/vite';
@@ -8,7 +10,13 @@ import { svelteTesting } from '@testing-library/svelte/vite';
  * @see https://vitest.dev/config
  */
 export default defineConfig({
-	plugins: [sveltekit(), svelteTesting()],
+	plugins: [
+		sveltekit({
+			preprocess: vitePreprocess(),
+			adapter: adapter(),
+		}),
+		svelteTesting(),
+	],
 	build: {
 		// Required: tells Vite to create source maps
 		sourcemap: true,
@@ -18,14 +26,10 @@ export default defineConfig({
 		environment: 'jsdom',
 		setupFiles: ['./vitest-setup.js'],
 	},
-	// Tell Vitest to use the `browser` entry points in `package.json` files, even though it's running in Node
-	resolve: process.env.VITEST
-		? {
-				conditions: ['browser'],
-			}
-		: undefined,
 
-	server: {
-		allowedHosts: ['ck.lion-solfege.ts.net'],
-	},
+	// Tell Vitest to use the `browser` entry points in `package.json` files, even though it's running in Node
+	resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
+	// Pre-bundling SvelteKit gives the dev server a second HttpError class, so error(401) becomes a 500
+	ssr: { optimizeDeps: { exclude: ['@sveltejs/kit'] } },
+	server: { allowedHosts: ['ck.lion-solfege.ts.net'] },
 });

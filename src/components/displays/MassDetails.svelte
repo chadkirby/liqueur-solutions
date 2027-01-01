@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { format as _format } from '$lib/utils.js';
+	import { format as _format } from '#lib/utils.js';
 	import AltUnitValue from '../AltUnitValue.svelte';
 	import type { DisplayProps } from './display-props.js';
 	import Helper from '../ui-primitives/Helper.svelte';
-	import { isSubstance, isSweetener } from '$lib/mixture.js';
+	import { isSubstance, isSweetener } from '#lib/mixture.js';
 	import MassSpinner from './MassSpinner.svelte';
 
 	let {

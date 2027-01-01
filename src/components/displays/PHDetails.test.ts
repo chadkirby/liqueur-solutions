@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import { SubstanceComponent } from '$lib/ingredients/substance-component.js';
-import type { SubstanceId } from '$lib/ingredients/substances.js';
-import { MixtureStore } from '$lib/mixture-store.svelte.js';
+import { SubstanceComponent } from '#lib/ingredients/substance-component.js';
+import type { SubstanceId } from '#lib/ingredients/substances.js';
+import { MixtureStore } from '#lib/mixture-store.svelte.js';
 import PHDetails from './PHDetails.svelte';
 
 function renderPh(...substances: [SubstanceId, number][]) {

@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { Mixture } from '$lib/mixture.js';
+	import { Mixture } from '#lib/mixture.js';
 	import { CirclePlusSolid } from 'flowbite-svelte-icons';
-	import { filesDrawer } from '$lib/files-drawer-store.svelte';
+	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
 	import Button from '../ui-primitives/Button.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import { newSpirit, newSyrup, citrusFactory } from '$lib/mixture-factories.js';
-	import { SubstanceComponent } from '$lib/ingredients/substance-component.js';
-	import type { SubstanceId } from '$lib/ingredients/substances.js';
-	import { makeCitrusId } from '$lib/ingredients/citrus-ids.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import { newSpirit, newSyrup, citrusFactory } from '#lib/mixture-factories.js';
+	import { SubstanceComponent } from '#lib/ingredients/substance-component.js';
+	import type { SubstanceId } from '#lib/ingredients/substances.js';
+	import { makeCitrusId } from '#lib/ingredients/citrus-ids.js';
 
 	let {
 		componentId,

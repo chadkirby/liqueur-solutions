@@ -4,8 +4,8 @@
 	import MixtureAccordion from './MixtureAccordion.svelte';
 	import AddComponent from './nav/AddComponent.svelte';
 	import Button from './ui-primitives/Button.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import { serializeToUrl } from '$lib/url-serialization.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import { serializeToUrl } from '#lib/url-serialization.js';
 	import {
 		isMixture,
 		isSweetener,
@@ -15,7 +15,7 @@
 		isSpirit,
 		isSyrup,
 		isSubstance,
-	} from '$lib/mixture.js';
+	} from '#lib/mixture.js';
 	import {
 		defaultHeader,
 		sweetenerHeader,
@@ -38,10 +38,10 @@
 		InMemoryIngredient,
 		InMemoryMixture,
 		InMemorySubstance,
-	} from '$lib/mixture-types.js';
+	} from '#lib/mixture-types.js';
 	import Helper from './ui-primitives/Helper.svelte';
 	import { ingredientTotals, mixtureTotals } from './MixtureTotals.svelte';
-	import { isSaltId } from '$lib/ingredients/substances.js';
+	import { isSaltId } from '#lib/ingredients/substances.js';
 
 	let {
 		mixtureStore,

@@ -1,4 +1,4 @@
-import { isSubstanceItem, type SubstanceData } from '$lib/data-format.js';
+import { isSubstanceItem, type SubstanceData } from '#lib/data-format.js';
 import { type CommonComponent } from '../mixture-types.js';
 import {
 	Substances,
