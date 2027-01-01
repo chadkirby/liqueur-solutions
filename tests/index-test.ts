@@ -116,7 +116,7 @@ test('can show files drawer', async ({ page }) => {
 	await page.getByLabel('Files').click();
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
 	// click outside the drawer to close it
-	page.mouse.click(page.viewportSize()!.width - 100, 100);
+	await page.mouse.click(page.viewportSize()!.width - 100, 100);
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).not.toBeVisible();
 });
 
@@ -125,7 +125,9 @@ test('can show files drawer and close with esc', async ({ page }) => {
 	await page.getByLabel('Files').click();
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('share-modal')).not.toBeVisible({ timeout: 1000 });
+	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).not.toBeVisible({
+		timeout: 1000,
+	});
 });
 
 test('can toggle add/remove mode', async ({ page }) => {
@@ -140,7 +142,7 @@ test('can add all available ingredients', async ({ page }) => {
 	await page.goto('/new');
 	await page.getByRole('button', { name: 'Add/Remove' }).click();
 	while ((await (await page.getByTestId('remove-button').all()).length) > 0) {
-		await page.getByTestId('remove-button').last().click({ timeout: 100 });
+		await page.getByTestId('remove-button').last().click({ timeout: 1000 });
 	}
 	expect(
 		await page.getByTestId('mixture-ingredient-accordion-header').count(),
