@@ -2,69 +2,61 @@ name: Run Tests
 
 on: [push] # Run on all pushes
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-24.04 # ubuntu-latest is 26.04, which this Playwright version does not support
+    runs-on: ubuntu-latest
     environment: Preview
     # Environment variables available to all steps in this job
     env:
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
-      VOLTA_FEATURE_PNPM: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install Volta
-        uses: volta-cli/action@v4
+      # Installs the Node and pnpm versions pinned in package.json "devEngines"
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
 
-      # Cache Strategy:
-      # 1. Try exact match using pnpm-lock.yaml hash
-      # 2. If no match, fall back to any previous cache for this OS
-      # 3. If still no match, create new cache
-      - name: Cache pnpm dependencies
-        uses: actions/cache@v3
+      - name: Get pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
         with:
-          # Define what paths should be cached
-          path: |
-            **/node_modules
-            ~/.pnpm-store
-          # Primary cache key - unique per pnpm-lock.yaml change
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
-          # Fallback key - matches any previous cache for this OS/pnpm combo
-          # Useful when dependencies partially change
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
 
-      # Similar cache strategy for Playwright browsers
-      # Avoids re-downloading browsers on every run
-      - name: Cache Playwright browsers
-        uses: actions/cache@v3
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-playwright-
-
-      # Install dependencies if cache miss or partial hit
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: build
+      - name: Build
         run: pnpm build
 
-      # Run type checking
-      - name: Run Svelte Check
-        run: pnpm svelte-check
+      - name: Type check
+        run: pnpm check
 
-      # Run unit tests
-      - name: Run Unit Tests
-        run: pnpm test:unit
+      - name: Unit tests
+        run: pnpm vitest run
 
-      # System libraries are not in the cache, so they are always installed
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-webkit-${{ steps.playwright.outputs.version }}
+
+      # Skips the browser download on a cache hit. System libraries aren't cached, so they always install.
       - name: Install Playwright
-        run: pnpm playwright install --with-deps chromium webkit
+        run: pnpm exec playwright install --with-deps chromium webkit
 
-      # Run E2E tests
-      - name: Run Playwright Tests
+      - name: Browser tests
         run: pnpm test

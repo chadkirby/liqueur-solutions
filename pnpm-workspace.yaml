@@ -1,0 +1,12 @@
+engineStrict: true
+
+allowBuilds:
+  '@clerk/shared': false
+  browser-tabs-lock: false
+  bufferutil: false
+  core-js: false
+  esbuild: true
+  sharp: false
+  svelte-preprocess: false
+  utf-8-validate: false
+  workerd: true
