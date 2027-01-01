@@ -136,23 +136,24 @@
 		const hash = getIngredientHash(mx, ingredients);
 		if (persistenceContext.mixtureFiles.findOne({ hash })) return;
 		const mixture = Mixture.deserialize(mx.rootIngredientId, ingredients);
-		await persistenceContext.upsertMx({ id: mx.id, name: mx.name, mixture, starred: true });
+		await persistenceContext.createMx({ id: mx.id, name: mx.name, mixture, starred: true });
 	}
 
 	$effect(() => {
 		if (importFiles) {
 			const reader = new FileReader();
-			reader.onload = () => {
+			reader.onload = async () => {
 				const data = JSON.parse(reader.result as string);
+				// Import one at a time, so each duplicate check sees the mixtures saved before it.
 				for (const item of data) {
 					try {
 						if ('href' in item && 'name' in item) {
 							const url = new URL(resolveRelativeUrl(item.href));
 							const data = decompress(url.searchParams, item.name);
-							writeUnlessExists(data);
+							await writeUnlessExists(data);
 						} else {
 							const data = deserialize(item);
-							writeUnlessExists(data);
+							await writeUnlessExists(data);
 						}
 					} catch (error) {
 						console.warn('Invalid file format', error);
