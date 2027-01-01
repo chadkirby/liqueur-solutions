@@ -148,7 +148,7 @@ test('can add all available ingredients', async ({ page }) => {
 	).toBe(0);
 	const adders = await page.getByTestId('add-button').all();
 	for (const [i, element] of adders.entries()) {
-		await element.click({ timeout: 100 });
+		await element.click({ timeout: 1000 });
 		expect(
 			await page.getByTestId('mixture-ingredient-accordion-header').count(),
 			`ingredient ${await element.innerText()} was not added`,

@@ -2,15 +2,17 @@
 
 ## Build & Test Commands
 
-- `yarn dev` - Start development server
-- `yarn build` - Build for production
-- `yarn lint` - Run ESLint and Prettier checks
-- `yarn format` - Fix formatting issues
-- `yarn test` - Run Playwright tests
-- `yarn test:unit` - Run Vitest unit tests
-- `yarn test:unit src/lib/mixture.test.ts` - Run specific test file
-- `yarn test:unit -t "can add one ingredient"` - Run specific test
-- `yarn check:all` - Run type check, unit tests, and e2e tests
+Run `mise install` once to get the Node and pnpm versions pinned in `devEngines` in package.json.
+
+- `pnpm dev` - Start development server
+- `pnpm build` - Build for production
+- `pnpm lint` - Run ESLint and Prettier checks
+- `pnpm format` - Fix formatting issues
+- `pnpm test` - Run Playwright tests
+- `pnpm test:unit` - Run Vitest unit tests
+- `pnpm test:unit src/lib/mixture.test.ts` - Run specific test file
+- `pnpm test:unit -t "can add one ingredient"` - Run specific test
+- `pnpm check:all` - Run type check, unit tests, and e2e tests
 
 ## Code Style Guidelines
 

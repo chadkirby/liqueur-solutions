@@ -1,38 +1,25 @@
-# create-svelte
+# Liqueur Solutions
 
-Everything you need to build a Svelte project, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/master/packages/create-svelte).
+A calculator for liqueurs and other mixtures, built with SvelteKit and deployed to Cloudflare Pages.
 
-## Creating a project
+## Setup
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```bash
-# create a new project in the current directory
-npm create svelte@latest
-
-# create a new project in my-app
-npm create svelte@latest my-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Node and pnpm versions are pinned in `devEngines` in `package.json`, and [mise](https://mise.jdx.dev) reads them from there.
 
 ```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+mise install
+pnpm install
 ```
 
-## Building
+The build needs `PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`, for example in a `.env` file.
 
-To create a production version of your app:
+## Commands
 
 ```bash
-npm run build
+pnpm dev        # start the development server
+pnpm build      # build for production
+pnpm preview    # serve the production build
+pnpm check:all  # type check, unit tests and browser tests
 ```
 
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://kit.svelte.dev/docs/adapters) for your target environment.
+Cloudflare Pages does not read `devEngines`, so its project settings need `PNPM_VERSION` set to the same version as `package.json`.

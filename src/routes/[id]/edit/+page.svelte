@@ -83,7 +83,7 @@
 	}
 
 	const mixtureStoreOrErr: MixtureStore | { error: string } = $derived.by(() => {
-		const mxId = page.params.id;
+		const mxId = page.params.id!;
 		const mxData = persistenceContext.mixtureFiles?.findOne({ id: mxId });
 		const ingredients = persistenceContext.getIngredientsCollection(mxId)?.find({}).fetch() ?? [];
 		if (!mxData) return { error: `Mixture with ID ${mxId} not found` };
