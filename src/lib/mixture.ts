@@ -378,7 +378,9 @@ export class Mixture implements CommonComponent {
 						item: subSubstance.item,
 						mass: (subSubstance.mass / subMixture.mass) * ingredientMass,
 						ingredientId: ingredient.id,
-						mixtureId: subMixture.id,
+						// the innermost mixture, so that we can recognize citrus juice
+						// at any depth
+						mixtureId: subSubstance.mixtureId,
 					};
 				}
 			}
@@ -449,7 +451,7 @@ export class Mixture implements CommonComponent {
 			case 'mass':
 				return true;
 			case 'pH':
-				return this.eachSubstance().some((x) => x.item.pKa.length > 0);
+				return this.eachSubstance().some((x) => isAcidId(x.substanceId));
 			default:
 				key satisfies never;
 				return false;
@@ -517,7 +519,8 @@ export class Mixture implements CommonComponent {
 	}
 
 	/**
-	 * Approximates the pH of the mixture, considering acids and buffer pairs.
+	 * Estimates the pH of the mixture from the balance of charges across all
+	 * of its acids and salts.
 	 *
 	 * @returns The pH of the mixture.
 	 */
@@ -525,7 +528,7 @@ export class Mixture implements CommonComponent {
 		return this.getPH();
 	}
 	getPH() {
-		return getMixturePh(this.volume, this.substances).pH;
+		return getMixturePh(this.volume, this.substances);
 	}
 
 	setPH(newPH: number) {
@@ -541,12 +544,13 @@ export class Mixture implements CommonComponent {
 
 	getDensity() {
 		const totalMass = this.mass;
-		const substanceMap = this.makeSubstanceMap();
-		let density = 0;
-		for (const { mass, item } of substanceMap.values()) {
+		if (totalMass === 0) return 0;
+		// start with water, and add the difference that everything else makes
+		let density = 1;
+		for (const [substanceId, { mass, item }] of this.makeSubstanceMap()) {
+			if (substanceId === 'water') continue;
 			const weightPercent = Math.max(0, Math.min(1, mass / totalMass));
-			const partialDensity = item.partialSolutionDensity(weightPercent);
-			density += partialDensity;
+			density += item.partialSolutionDensity(weightPercent);
 		}
 		return density;
 	}
@@ -826,9 +830,6 @@ export function isAcidSubstance(
 ): substance is SubstanceComponent {
 	if (!substance) return false;
 	return isAcidId(substance.substanceId);
-}
-export function isAcidicMixture(mx: Mixture) {
-	return mx.eachSubstance().some((x) => x.item.pKa.length > 0);
 }
 
 export function isCitrusMixture(mx: Mixture | null) {

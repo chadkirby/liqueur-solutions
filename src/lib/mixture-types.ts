@@ -67,7 +67,7 @@ export interface SolverTarget {
 	brix: number;
 	/** between 0-Infinity */
 	volume: number;
-	/** between 0-7 */
+	/** between 0-14 */
 	pH: number;
 }
 

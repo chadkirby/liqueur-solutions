@@ -42,30 +42,27 @@ export class CitrusId {
 }
 
 /**
- * Empirically-derived factors representing the fraction of citric acid
- * that exists in its dissociated form in natural citrus juices. These
- * high values (90-99%) reflect that citrus fruits contain minerals and
- * other compounds that cause most of the citric acid to exist as
- * citrate rather than free acid.
+ * Minerals (mostly potassium) in citrus juice neutralize part of its
+ * citric acid. These are the moles of mineral charge per mole of citric
+ * acid.
  *
- * These factors allow us to model citrus juice pH without having to
- * account for the complex mixture of minerals and buffers present in
- * real fruit. They were calibrated to match measured pH values:
- * - Lemon juice: pH 2.3 (90.57% dissociated)
- * - Lime juice: pH 2.4 (93.83% dissociated)
- * - Orange juice: pH 3.3 (99.16% dissociated)
- * - Grapefruit juice: pH 3.3 (99.24% dissociated)
+ * They were calibrated so that the juices in mixture-factories have these
+ * pH values:
+ * - Lemon juice: pH 2.3
+ * - Lime juice: pH 2.4
+ * - Orange juice: pH 3.3
+ * - Grapefruit juice: pH 3.3
  *
- * The higher dissociation in orange and grapefruit juice aligns with
- * their higher pH values.
+ * That works out to about 40-55 mmol of charge per liter of juice, which is
+ * close to the potassium, calcium and magnesium in nutrition tables.
  */
-const citrusDissociationFactors: Record<CitrusJuiceIdPrefix, number> = {
-	'__citrus-lemon__': 0.9057,
-	'__citrus-lime__': 0.93828,
-	'__citrus-orange__': 0.99157,
-	'__citrus-grapefruit__': 0.9924,
+const citrusMineralRatios: Record<CitrusJuiceIdPrefix, number> = {
+	'__citrus-lemon__': 0.14,
+	'__citrus-lime__': 0.18,
+	'__citrus-orange__': 0.8,
+	'__citrus-grapefruit__': 0.86,
 };
-export function getCitrusDissociationFactor(id: string): number {
+export function getCitrusMineralRatio(id: string): number {
 	const prefix = getCitrusPrefix(id);
-	return prefix ? citrusDissociationFactors[prefix] : 0;
+	return prefix ? citrusMineralRatios[prefix] : 0;
 }

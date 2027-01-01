@@ -23,7 +23,7 @@
 
 <div class={classProp} data-testid="ph-detail">
 	<Helper class="tracking-tight">𝗉𝖧</Helper>
-	{#if !readonly && component instanceof Mixture && component.canEdit('abv')}
+	{#if !readonly && component instanceof Mixture && component.canEdit('pH')}
 		<PhSpinner {ingredientId} {pH} {mixtureStore} />
 	{:else}
 		<ReadOnlyValue values={[pH]} formatOptions={[{ unit: 'pH' }]} />

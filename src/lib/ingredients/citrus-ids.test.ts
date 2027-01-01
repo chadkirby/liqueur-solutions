@@ -6,7 +6,7 @@ import {
 	makeCitrusId,
 	getCitrusPrefix,
 	CitrusId,
-	getCitrusDissociationFactor,
+	getCitrusMineralRatio,
 } from './citrus-ids';
 
 describe('prefix handling', () => {
@@ -50,16 +50,15 @@ describe('makeCitrusId', () => {
 	});
 });
 
-describe('dissociation factors', () => {
-	it('should return correct dissociation factors', () => {
-		expect(getCitrusDissociationFactor('__citrus-lemon__123')).toBeCloseTo(0.9057, 4);
-		expect(getCitrusDissociationFactor('__citrus-lime__456')).toBeCloseTo(0.93828, 4);
-		expect(getCitrusDissociationFactor('__citrus-orange__789')).toBeCloseTo(0.99157, 4);
-		expect(getCitrusDissociationFactor('__citrus-grapefruit__abc')).toBeCloseTo(0.9924, 4);
+describe('citrus mineral ratios', () => {
+	it('should return a ratio for each juice', () => {
+		for (const name of citrusJuiceNames) {
+			expect(getCitrusMineralRatio(`${makeCitrusPrefix(name)}123`), name).toBeGreaterThan(0);
+		}
 	});
 
-	it('should handle invalid IDs', () => {
-		expect(getCitrusDissociationFactor('invalid')).toBe(0);
-		expect(getCitrusDissociationFactor('__other__123')).toBe(0);
+	it('should return 0 for anything else', () => {
+		expect(getCitrusMineralRatio('invalid')).toBe(0);
+		expect(getCitrusMineralRatio('__other__123')).toBe(0);
 	});
 });
