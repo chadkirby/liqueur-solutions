@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, test, assert } from 'vitest';
 import { Mixture } from './mixture.js';
 import { solver, solveMassForVolume, analyze } from './solver.js';
-import { newSpirit } from './mixture-factories.js';
+import { citrusFactory, newPreservative, newSpirit } from './mixture-factories.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
+import type { SubstanceId } from './ingredients/substances.js';
 import type { SolverTarget } from './mixture-types.js';
 
 describe('analyze analyzes deviations', () => {
@@ -147,6 +148,100 @@ describe('Mixture', () => {
 		expect(result.abv).toBeCloseTo(initialAnalysis.abv, 1);
 		expect(result.brix).toBeCloseTo(initialAnalysis.brix, 1);
 		expect(result.pH).toBeCloseTo(3.5, 1);
+	});
+});
+
+describe('changing abv or brix keeps the acidity', () => {
+	const makeLiqueur = (...extras: [SubstanceId, number][]) =>
+		new Mixture(undefined, [
+			{ name: 'spirit', mass: 500, item: newSpirit(500, 40) },
+			{ name: 'sugar', mass: 180, item: SubstanceComponent.new('sucrose') },
+			{ name: 'water', mass: 200, item: SubstanceComponent.new('water') },
+			...extras.map(([id, mass]) => ({ id, name: id, mass, item: SubstanceComponent.new(id) })),
+		]);
+
+	it.each<{ extras: [SubstanceId, number][] }>([
+		{ extras: [['citric-acid', 4]] },
+		{
+			extras: [
+				['citric-acid', 4],
+				['sodium-citrate', 2],
+			],
+		},
+		// has a pH above 7 that barely depends on its concentration
+		{ extras: [['sodium-bicarbonate', 2]] },
+	])('with $extras', ({ extras }) => {
+		const mixture = makeLiqueur(...extras);
+		const { abv, brix, volume } = mixture;
+		const check = (edited: Mixture) => {
+			expect(edited.volume).toBeCloseTo(volume, 0);
+			for (const [id, mass] of extras) {
+				expect(edited.getIngredient(id)!.mass / mass, id).toBeCloseTo(1, 2);
+			}
+		};
+		check(mixture.clone().setAbv(abv - 5)!);
+		check(mixture.clone().setBrix(brix + 1)!);
+	});
+
+	it('with citrus juice and a preservative solution', () => {
+		const mixture = makeLiqueur();
+		const juice = citrusFactory.lemon(30);
+		const preservative = newPreservative(5);
+		mixture.addIngredient({ name: 'lemon', mass: juice.mass, item: juice });
+		mixture.addIngredient({
+			name: 'preservative',
+			mass: preservative.mass,
+			item: preservative,
+		});
+		const edited = mixture.clone().setAbv(mixture.abv - 5)!;
+		for (const { id, mass } of [juice, preservative]) {
+			expect(edited.getIngredientMass(id) / mass).toBeCloseTo(1, 2);
+		}
+	});
+});
+
+describe('a buffered ingredient alongside another acid', () => {
+	it('keeps the amount of both when abv changes', () => {
+		const buffer = new Mixture(undefined, [
+			{ name: 'water', mass: 20, item: SubstanceComponent.new('water') },
+			{ name: 'acid', mass: 2, item: SubstanceComponent.new('citric-acid') },
+			{ name: 'base', mass: 2, item: SubstanceComponent.new('sodium-citrate') },
+		]);
+		const mixture = new Mixture(undefined, [
+			{ name: 'spirit', mass: 500, item: newSpirit(500, 40) },
+			{ name: 'sugar', mass: 180, item: SubstanceComponent.new('sucrose') },
+			{ name: 'water', mass: 200, item: SubstanceComponent.new('water') },
+			{ name: 'buffer', mass: buffer.mass, item: buffer },
+			{ id: 'malic', name: 'malic', mass: 3, item: SubstanceComponent.new('malic-acid') },
+		]);
+		const edited = mixture.clone().setAbv(mixture.abv - 10)!;
+		const bufferScale = edited.getIngredientMass(buffer.id) / buffer.mass;
+		const malicScale = edited.getIngredientMass('malic') / 3;
+		expect(malicScale).toBeCloseTo(1, 2);
+		// both have to change by exactly the same amount
+		expect(bufferScale / malicScale).toBeCloseTo(1, 6);
+	});
+});
+
+describe('target pH range', () => {
+	const makeBase = () =>
+		new Mixture(undefined, [
+			{ name: 'water', mass: 1000, item: SubstanceComponent.new('water') },
+			{ name: 'benzoate', mass: 1, item: SubstanceComponent.new('sodium-benzoate') },
+		]);
+	const solveForPh = (pH: number) => {
+		const mixture = makeBase();
+		return solver(mixture, { volume: mixture.volume, abv: 0, brix: 0, pH });
+	};
+
+	it('solves for a pH above 7', () => {
+		const target = makeBase().pH + 0.1;
+		expect(target).toBeGreaterThan(7);
+		expect(solveForPh(target).pH).toBeCloseTo(target, 1);
+	});
+
+	it.each([-0.1, 14.1])('rejects %f', (pH) => {
+		expect(() => solveForPh(pH)).toThrow('Target pH must be between 0 and 14');
 	});
 });
 

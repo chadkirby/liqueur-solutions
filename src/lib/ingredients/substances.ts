@@ -470,19 +470,60 @@ export function isSubstanceId(id: string): id is SubstanceId {
 	return SubstanceIds.includes(id as SubstanceId);
 }
 
-export const bufferPairs = [
-	{ acid: 'citric-acid', base: 'sodium-citrate' },
-	{ acid: 'phosphoric-acid', base: 'sodium-phosphate' },
-	{ acid: 'malic-acid', base: 'sodium-malate' },
-	{ acid: 'lactic-acid', base: 'sodium-citrate' },
-	{ acid: 'acetic-acid', base: 'sodium-acetate' },
-	{ acid: 'tartaric-acid', base: 'sodium-citrate' },
-	{ acid: 'ascorbic-acid', base: 'sodium-citrate' },
-] as const satisfies Array<{ acid: AcidType; base: SaltType }>;
+export interface AcidBaseProfile {
+	/**
+	 * pKa values of the acid. For a salt like sodium citrate, these are the
+	 * pKa values of the acid that it's made from.
+	 */
+	pKa: readonly number[];
+	/** number of sodium or potassium ions that each molecule releases */
+	cations: number;
+	/** ionic strength per mole, for salts that are neither acids nor bases */
+	inertIonicStrength: number;
+}
 
-export function getConjugateAcids(base: string): SubstanceId[] {
-	const pair = bufferPairs.filter((pair) => pair.base === base);
-	return pair.map((pair) => pair.acid);
+function getPKa(id: SubstanceId): readonly number[] {
+	return Substances.find((s) => s.id === id)!.pKa;
+}
+
+function acidProfile(id: AcidType): AcidBaseProfile {
+	return { pKa: getPKa(id), cations: 0, inertIonicStrength: 0 };
+}
+
+function saltProfile(pKaFrom: SubstanceId, cations: number): AcidBaseProfile {
+	return { pKa: getPKa(pKaFrom), cations, inertIonicStrength: 0 };
+}
+
+function inertProfile(inertIonicStrength: number): AcidBaseProfile {
+	return { pKa: [], cations: 0, inertIonicStrength };
+}
+
+const acidBaseProfiles: Partial<Record<SubstanceId, AcidBaseProfile>> = {
+	...Object.fromEntries(Acids.map(({ id }) => [id, acidProfile(id)])),
+	'sodium-benzoate': saltProfile('sodium-benzoate', 1),
+	'potassium-sorbate': saltProfile('potassium-sorbate', 1),
+	'sodium-bicarbonate': saltProfile('sodium-bicarbonate', 1),
+	'potassium-bicarbonate': saltProfile('potassium-bicarbonate', 1),
+	'sodium-citrate': saltProfile('citric-acid', 3),
+	'sodium-phosphate': saltProfile('phosphoric-acid', 3),
+	'sodium-acetate': saltProfile('acetic-acid', 1),
+	'sodium-malate': saltProfile('malic-acid', 2),
+	'sodium-chloride': inertProfile(1),
+	'potassium-chloride': inertProfile(1),
+	'calcium-sulfate': inertProfile(4),
+	'magnesium-sulfate': inertProfile(4),
+};
+
+/** How a substance affects pH, or undefined if it has no effect. */
+export function getAcidBaseProfile(id: SubstanceId): AcidBaseProfile | undefined {
+	return acidBaseProfiles[id];
+}
+
+/** Does adding the substance to a typical drink make it more acidic or more basic? */
+export function getAcidBaseRole(id: SubstanceId): 'acid' | 'base' | null {
+	const profile = getAcidBaseProfile(id);
+	if (!profile?.pKa.length) return null;
+	return profile.cations > 0 ? 'base' : 'acid';
 }
 
 export const sweetenerIds = Sweeteners.map(({ id }) => id);

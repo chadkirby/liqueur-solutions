@@ -1,5 +1,6 @@
 <!-- NumberSpinner.svelte -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { digitsForDisplay } from '$lib/utils.js';
 
 	interface Props {
@@ -156,6 +157,11 @@
 	}
 
 	function setValue(newValue: number) {
+		// If the value can't be changed, Svelte has nothing to update, so the
+		// input would keep showing what was typed.
+		tick().then(() => {
+			if (input) input.value = formattedValue;
+		});
 		// Clamp the value between min and max
 		const clampedValue = clamp(newValue);
 		if (clampedValue !== value) {

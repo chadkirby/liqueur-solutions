@@ -1,10 +1,10 @@
 import { test, assert, describe, expect } from 'vitest';
 import { Mixture } from './mixture.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
-import { type SubstanceId } from './ingredients/substances.js';
+import { Acids, type SubstanceId } from './ingredients/substances.js';
 import { citrusFactory, newZeroSyrup } from './mixture-factories.js';
 import { getCitrusPrefix } from './ingredients/citrus-ids.js';
-import { calculatePh } from './ph-solver.js';
+import { calculatePh, getMixturePh } from './ph-solver.js';
 
 function getPh(substanceId: SubstanceId, substanceMass: number, solutionVolume: number) {
 	const mx = new Mixture()
@@ -21,19 +21,165 @@ function getPh(substanceId: SubstanceId, substanceMass: number, solutionVolume: 
 	return mx.pH;
 }
 
+function makeMixture(...substances: [SubstanceId, number][]) {
+	return new Mixture(
+		undefined,
+		substances.map(([id, mass]) => ({ name: id, mass, item: SubstanceComponent.new(id) })),
+	);
+}
+
 test('calculatePh calculates different pH values', () => {
 	assert.notEqual(
-		calculatePh({
-			acidMolarity: 0.010000003,
-			conjugateBaseMolarity: 0,
-			pKa: [3.13],
-		}).pH,
-		calculatePh({
-			acidMolarity: 0.010000004,
-			conjugateBaseMolarity: 0,
-			pKa: [3.13],
-		}).pH,
+		calculatePh({ weakAcids: [{ molarity: 0.010000003, pKa: [3.13] }] }),
+		calculatePh({ weakAcids: [{ molarity: 0.010000004, pKa: [3.13] }] }),
 	);
+});
+
+// https://www.sigmaaldrich.com/US/en/technical-documents/protocol/protein-biology/protein-concentration-and-buffer-exchange/buffer-reference-center
+describe('published buffer tables', () => {
+	test.each([
+		// pH, ml of 0.1M citric acid (the rest of 100ml is 0.1M trisodium citrate)
+		[3.0, 82],
+		[3.4, 73],
+		[3.8, 63.5],
+		[4.2, 54],
+		[4.6, 44.5],
+		[5.0, 35],
+		[5.4, 25.5],
+		[5.8, 16],
+		[6.2, 8],
+	])('citrate buffer at pH %f', (expected, acidMl) => {
+		const pH = calculatePh({
+			weakAcids: [{ molarity: 0.1, pKa: [3.13, 4.76, 6.4] }],
+			cationMolarity: (3 * 0.1 * (100 - acidMl)) / 100,
+		});
+		assert.approximately(pH, expected, 0.1);
+	});
+
+	test.each([
+		// pH, ml of 0.2M sodium acetate (the rest of 100ml is 0.2M acetic acid)
+		[3.7, 10],
+		[4.0, 18],
+		[4.4, 37],
+		[4.8, 59],
+		[5.2, 79],
+		[5.6, 91],
+	])('acetate buffer at pH %f', (expected, acetateMl) => {
+		const pH = calculatePh({
+			weakAcids: [{ molarity: 0.2, pKa: [4.76] }],
+			cationMolarity: (0.2 * acetateMl) / 100,
+		});
+		assert.approximately(pH, expected, 0.1);
+	});
+});
+
+test('measured pH of 2% citric acid and 2% sodium citrate', () => {
+	// Chad measured 4.1
+	const mx = makeMixture(['citric-acid', 2], ['sodium-citrate', 2], ['water', 96]);
+	assert.approximately(mx.pH, 4.1, 0.05);
+});
+
+describe('salts of weak acids are basic', () => {
+	test('baking soda in water', () => {
+		assert.approximately(getPh('sodium-bicarbonate', 8.4, 1000), 8.2, 0.15);
+	});
+
+	test('sodium benzoate in water', () => {
+		assert.approximately(getPh('sodium-benzoate', 1, 1000), 8, 0.1);
+	});
+
+	test.each([
+		'sodium-bicarbonate',
+		'potassium-bicarbonate',
+		'sodium-citrate',
+		'sodium-phosphate',
+		'sodium-acetate',
+		'sodium-malate',
+		'sodium-benzoate',
+		'potassium-sorbate',
+	] as const)('%s raises the pH of every acid', (salt) => {
+		for (const { id: acid } of Acids) {
+			const without = makeMixture([acid, 1], ['water', 99]);
+			const withSalt = makeMixture([acid, 1], [salt, 1], ['water', 99]);
+			expect(withSalt.pH, acid).toBeGreaterThan(without.pH + 0.1);
+		}
+	});
+});
+
+describe('acids share one solution', () => {
+	test('splitting an acid into two ingredients makes no difference', () => {
+		const one = makeMixture(['citric-acid', 2], ['water', 98]);
+		const two = makeMixture(['citric-acid', 1], ['citric-acid', 1], ['water', 98]);
+		assert.approximately(two.pH, one.pH, 1e-6);
+	});
+
+	test('a weak acid hardly changes the pH of a stronger one', () => {
+		const citric = makeMixture(['citric-acid', 2], ['water', 98]);
+		const both = makeMixture(['citric-acid', 2], ['acetic-acid', 0.1], ['water', 98]);
+		assert.approximately(both.pH, citric.pH, 0.01);
+	});
+});
+
+describe('inert salts', () => {
+	const inertSalts = [
+		'sodium-chloride',
+		'potassium-chloride',
+		'calcium-sulfate',
+		'magnesium-sulfate',
+	] as const;
+
+	test.each(inertSalts)('%s has no pH of its own', (salt) => {
+		assert.equal(makeMixture([salt, 1], ['water', 99]).pH, 7);
+	});
+
+	test.each(inertSalts)('%s lowers the pH of a buffer', (salt) => {
+		const without = makeMixture(['citric-acid', 0.5], ['sodium-citrate', 0.5], ['water', 99]);
+		const withSalt = makeMixture(
+			['citric-acid', 0.5],
+			['sodium-citrate', 0.5],
+			['water', 99],
+			[salt, 0.2],
+		);
+		expect(withSalt.pH).toBeLessThan(without.pH - 0.005);
+	});
+
+	test('a divalent salt has more effect per mole than a monovalent one', () => {
+		const withSalt = (salt: SubstanceId, mass: number) =>
+			makeMixture(['citric-acid', 0.5], ['sodium-citrate', 0.5], ['water', 99], [salt, mass]).pH;
+		// 10 mmol of each
+		expect(withSalt('magnesium-sulfate', 1.2037)).toBeLessThan(
+			withSalt('sodium-chloride', 0.5844) - 0.01,
+		);
+	});
+});
+
+describe('ethanol', () => {
+	// https://pmc.ncbi.nlm.nih.gov/articles/PMC5287090
+	test('raises the pH of a buffer as much as it raises the pKa', () => {
+		const inWater = makeMixture(['acetic-acid', 0.06], ['sodium-acetate', 0.082], ['water', 100]);
+		const inEthanol = makeMixture(
+			['acetic-acid', 0.06],
+			['sodium-acetate', 0.082],
+			['ethanol', 31.58],
+			['water', 68.42],
+		);
+		assert.approximately(inEthanol.pH - inWater.pH, 0.58, 0.02);
+	});
+
+	test('has no pH of its own', () => {
+		assert.equal(makeMixture(['ethanol', 40], ['water', 60]).pH, 7);
+	});
+
+	test('works without water', () => {
+		const { substances } = makeMixture(['ethanol', 99], ['citric-acid', 1.9212]);
+		// uses the largest shift that we have data for
+		const expected = calculatePh({
+			weakAcids: [{ molarity: 0.1, pKa: [3.13, 4.76, 6.4] }],
+			pKaShift: 2.535,
+		});
+		assert.approximately(getMixturePh(100, substances), expected, 0.001);
+		assert.approximately(expected, 3.33, 0.02);
+	});
 });
 
 describe('Simple aqueous acid solutions', () => {
@@ -74,17 +220,6 @@ describe('Simple aqueous acid solutions', () => {
 	});
 });
 
-describe('diprotic acid buffer', () => {
-	test('should match known pH for diprotic buffers', () => {
-		const result = calculatePh({
-			acidMolarity: 0.1,
-			conjugateBaseMolarity: 0.1,
-			pKa: [3.4, 5.2], // malic acid
-		});
-		expect(result.pH).toBeCloseTo(4.3, 1);
-	});
-});
-
 describe('Mixture can model pH', () => {
 	test('should work with water', () => {
 		const mx = new Mixture().addIngredient({
@@ -112,7 +247,7 @@ describe('Mixture can model pH', () => {
 				mass: 92,
 				item: SubstanceComponent.new('water'),
 			});
-		assert.approximately(mx.pH, 4.3, 0.125, 'pH with buffer pair');
+		assert.approximately(mx.pH, 4.57, 0.1, 'pH with buffer pair');
 	});
 
 	test('should handle buffer pair - acetic acid and sodium acetate', () => {
@@ -132,7 +267,7 @@ describe('Mixture can model pH', () => {
 				mass: 92,
 				item: SubstanceComponent.new('water'),
 			});
-		assert.approximately(mx.pH, 4.5, 0.125, 'pH with buffer pair');
+		assert.approximately(mx.pH, 4.7, 0.1, 'pH with buffer pair');
 	});
 
 	test('should handle buffer pair - malic acid and sodium malate', () => {
@@ -152,7 +287,7 @@ describe('Mixture can model pH', () => {
 				mass: 92,
 				item: SubstanceComponent.new('water'),
 			});
-		assert.approximately(mx.pH, 3.9, 0.125, 'pH with buffer pair');
+		assert.approximately(mx.pH, 4.15, 0.1, 'pH with buffer pair');
 	});
 
 	test('should handle unequal buffer pair - citric acid and sodium citrate', () => {
@@ -172,7 +307,7 @@ describe('Mixture can model pH', () => {
 				mass: 92,
 				item: SubstanceComponent.new('water'),
 			});
-		assert.approximately(mx.pH, 2.72, 0.1, 'pH with unequal buffer pair');
+		assert.approximately(mx.pH, 2.8, 0.1, 'pH with unequal buffer pair');
 	});
 
 	test('should handle multiple buffer pairs', () => {
@@ -202,8 +337,7 @@ describe('Mixture can model pH', () => {
 				mass: 87,
 				item: SubstanceComponent.new('water'),
 			});
-		// not super-confident in this value
-		assert.approximately(mx.pH, 4.13, 0.2, 'pH with multiple buffers');
+		assert.approximately(mx.pH, 4.6, 0.1, 'pH with multiple buffers');
 	});
 
 	test('should handle buffer pair with missing component', () => {
@@ -256,6 +390,13 @@ describe('Citrus', () => {
 	});
 });
 
+test('citrus juice has the same pH at any depth', () => {
+	const juice = citrusFactory.lemon(100);
+	const wrap = (item: Mixture) =>
+		new Mixture(undefined, [{ name: 'wrapper', mass: item.mass, item }]);
+	assert.approximately(wrap(wrap(juice)).pH, juice.pH, 1e-6);
+});
+
 test('super juice', () => {
 	const mx = new Mixture()
 		.addIngredient({
@@ -284,6 +425,6 @@ test('super juice', () => {
 describe('zeroCal', () => {
 	test('should work', () => {
 		const zeroCal = newZeroSyrup(1000, 66.67);
-		assert.approximately(zeroCal.pH, 3.4, 0.125, 'buffered pH!');
+		assert.approximately(zeroCal.pH, 4.2, 0.1, 'buffered pH!');
 	});
 });
