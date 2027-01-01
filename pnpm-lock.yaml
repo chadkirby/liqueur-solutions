@@ -210,17 +210,17 @@ importers:
         specifier: ^4.20260702.1
         version: 4.20260702.1
       '@signaldb/core':
-        specifier: ^1.6.0
-        version: 1.6.0
+        specifier: ^2.1.2
+        version: 2.1.2
       '@signaldb/indexeddb':
-        specifier: ^1.1.0
-        version: 1.1.0(@signaldb/core@1.6.0)
+        specifier: ^2.0.1
+        version: 2.0.1(@signaldb/core@2.1.2)
       '@signaldb/svelte':
-        specifier: ^1.1.1
-        version: 1.1.1(@signaldb/core@1.6.0)(svelte@5.64.0)
+        specifier: ^2.0.0
+        version: 2.0.0(@signaldb/core@2.1.2)(svelte@5.64.0)
       '@signaldb/sync':
-        specifier: ^1.3.1
-        version: 1.3.1(@signaldb/core@1.6.0)
+        specifier: ^2.1.1
+        version: 2.1.1(@signaldb/core@2.1.2)
       abstract-sim-anneal:
         specifier: ^0.1.0
         version: 0.1.0
@@ -1334,24 +1334,24 @@ packages:
   '@scure/bip39@1.6.0':
     resolution: {integrity: sha512-+lF0BbLiJNwVlev4eKelw1WWLaiKXw7sSl8T6FvBlWkdX+94aGJ4o8XjUdlyhTCjd8c+B3KT3JfS8P0bLRNU6A==}
 
-  '@signaldb/core@1.6.0':
-    resolution: {integrity: sha512-m+Ot7QqPdfSp3q63ymPZp2U/XHWpzFnQ5IgGfOdyVvKpDGCTyZ/IgG+QsP9/RycMgdqmv6W6uaJ9/xlPhSp/FQ==}
+  '@signaldb/core@2.1.2':
+    resolution: {integrity: sha512-gvMLO/0RKv988uNMaODojbA/5co1zgGc90LOa89a0T5L6UEMVPTztXcdBJzh2vUNkpTkOHQ/Ca09/N1sJU5/JA==}
 
-  '@signaldb/indexeddb@1.1.0':
-    resolution: {integrity: sha512-TZIyLG7X11pwdGgQ9uD9k4OvxVwBmGjE7AQ4ZkSLEAvI7O822lwz+fTdJL2d/6sTQ5hGvoXkoqwcZCyb7e8g+w==}
+  '@signaldb/indexeddb@2.0.1':
+    resolution: {integrity: sha512-Hzy57uh0R7Ioe5gU3cZuJOgJD5VxctYPTLTl8Kuq9pwJZtCjk6Hqk4SaFUH/ne6RVeuxb7FaGQSpKMasVgbk0w==}
     peerDependencies:
-      '@signaldb/core': 1.x
+      '@signaldb/core': ^2.0.0-0
 
-  '@signaldb/svelte@1.1.1':
-    resolution: {integrity: sha512-U4B2g6VPXrhCKjEYXMr9oMh6Vtrv4a2wdAZuek0HNdBrAgoxJM2TUlvY+bK1ePE6L/gadkvpndRuHXH4p4VFiQ==}
+  '@signaldb/svelte@2.0.0':
+    resolution: {integrity: sha512-LtQHNMQH+kJCdXp1izvyHS/RKCTrrhphjRMjwppHQiq3fLOACinvmJ3pxsN3ViYrnnU2/cL35PgbMdMOfvWDzg==}
     peerDependencies:
-      '@signaldb/core': 1.x
+      '@signaldb/core': 1.x || ^2.0.0-0
       svelte: ^5.7.0
 
-  '@signaldb/sync@1.3.1':
-    resolution: {integrity: sha512-qAKkWAfPtEobZJ3yNqtOKZd1uCzXxIKpz3P1BL1WLSzteGpcVSRYHGKEmQ180572K8n2Sz2nRoOAwqbjEkJEbQ==}
+  '@signaldb/sync@2.1.1':
+    resolution: {integrity: sha512-8UCOg59nJYnIWBn9lA/4yIraC4JVoqQQBl/bVoVwNBElDvJipQgUs5RfkqSBfN3ljUDe7dx5x0CmbVN25DuUgA==}
     peerDependencies:
-      '@signaldb/core': ^1.4.0
+      '@signaldb/core': ^2.0.0
 
   '@sindresorhus/is@7.2.0':
     resolution: {integrity: sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw==}
@@ -2270,8 +2270,8 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
-  mingo@6.7.2:
-    resolution: {integrity: sha512-5HKLu2GiNxw71EYZbWPh6dpcucHLlHqOXa0gbsYYtAjRpT/8EbDBJURLlUt3cNkISd9grOJ/AeYogyWj3QoxGA==}
+  mingo@7.2.8:
+    resolution: {integrity: sha512-b17UoITSl4aT6/6EYHFwX4V3ljbWaEwb2hg7cWFQSZn2oW/V/eJCzmZUKbWZsSEMoxKfa/r/Q5x7nZE9L59iQA==}
 
   miniflare@5.20261217.0:
     resolution: {integrity: sha512-wpIQvRCFL5wXPAOHD9ncCY37why2rKXOAfE2Dw1CFy0wGopnzp/NoIzyUGYDOPB+vaedLBl4p8TMIo1ZohEbmg==}
@@ -3895,23 +3895,23 @@ snapshots:
       '@noble/hashes': 1.8.2
       '@scure/base': 1.2.6
 
-  '@signaldb/core@1.6.0':
+  '@signaldb/core@2.1.2':
     dependencies:
       fast-sort: 3.4.1
-      mingo: 6.7.2
+      mingo: 7.2.8
 
-  '@signaldb/indexeddb@1.1.0(@signaldb/core@1.6.0)':
+  '@signaldb/indexeddb@2.0.1(@signaldb/core@2.1.2)':
     dependencies:
-      '@signaldb/core': 1.6.0
+      '@signaldb/core': 2.1.2
 
-  '@signaldb/svelte@1.1.1(@signaldb/core@1.6.0)(svelte@5.64.0)':
+  '@signaldb/svelte@2.0.0(@signaldb/core@2.1.2)(svelte@5.64.0)':
     dependencies:
-      '@signaldb/core': 1.6.0
+      '@signaldb/core': 2.1.2
       svelte: 5.64.0
 
-  '@signaldb/sync@1.3.1(@signaldb/core@1.6.0)':
+  '@signaldb/sync@2.1.1(@signaldb/core@2.1.2)':
     dependencies:
-      '@signaldb/core': 1.6.0
+      '@signaldb/core': 2.1.2
 
   '@sindresorhus/is@7.2.0': {}
 
@@ -4678,7 +4678,7 @@ snapshots:
 
   min-indent@1.0.1: {}
 
-  mingo@6.7.2: {}
+  mingo@7.2.8: {}
 
   miniflare@5.20261217.0(@types/node@26.6.12):
     dependencies:
