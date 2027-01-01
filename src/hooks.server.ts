@@ -27,8 +27,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 };
 
 export const handleError: HandleServerError = ({ error, event, kind }) => {
-	// Expected errors, such as 401s and 404s, already have a status and message
-	if (kind !== 'unknown') return;
+	if (kind !== 'unknown') {
+		// These already have a status and message. Log server failures, but not 401s, 404s and so on.
+		if (error.status >= 500) {
+			console.error('Server error:', {
+				status: error.status,
+				message: error.message,
+				url: event.url.pathname,
+				method: event.request.method,
+			});
+		}
+		return;
+	}
 
 	const e = error as Error;
 	// Log to Cloudflare's built-in logging
@@ -40,6 +50,6 @@ export const handleError: HandleServerError = ({ error, event, kind }) => {
 	});
 
 	return {
-		message: (error as Error).stack ?? (error as Error).message,
+		message: 'Something went wrong!',
 	};
 };

@@ -11,4 +11,4 @@ allowBuilds:
   workerd: true
 
 patchedDependencies:
-  svelte-5-ui-lib: patches/svelte-5-ui-lib.patch
+  svelte-5-ui-lib@0.12.6: patches/svelte-5-ui-lib.patch

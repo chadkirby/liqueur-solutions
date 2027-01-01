@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  svelte-5-ui-lib: e8d36ad0debcb875bfeb61c010c4efaa610f0879524cc7da7e97d9201bcd9eaf
+  svelte-5-ui-lib@0.12.6: e8d36ad0debcb875bfeb61c010c4efaa610f0879524cc7da7e97d9201bcd9eaf
 
 importers:
 

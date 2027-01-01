@@ -1,3 +1,4 @@
+import { error } from '@sveltejs/kit';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readResponseBody } from '#lib/test-utils.js';
 import { zIngredientItem } from '#lib/data-format.js';
@@ -8,7 +9,7 @@ let mockDB: any = {};
 
 vi.mock('#lib/cf-bindings.js', () => ({
 	getDB: () => {
-		if (!mockDB) throw { status: 500 };
+		if (!mockDB) throw error(500, 'Database not available');
 		return mockDB;
 	},
 }));
