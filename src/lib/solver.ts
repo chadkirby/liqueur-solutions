@@ -3,7 +3,8 @@ import { SubstanceComponent } from './ingredients/substance-component.js';
 import { AnnealingSolver } from 'abstract-sim-anneal';
 import { rollbar } from '$lib/rollbar';
 import type { SolverTarget } from './mixture-types.js';
-import { getAcidBaseRole } from './ingredients/substances.js';
+import { calculateAbvProportions } from './ingredients/density.js';
+import { getAcidBaseRole, type SubstanceId } from './ingredients/substances.js';
 import { getAcidBaseMolarity } from './ph-solver.js';
 
 type IngredientClass = 'ethanol' | 'sweetener' | 'acid' | 'base' | 'water';
@@ -218,6 +219,30 @@ function getSubstanceProvides(substance: SubstanceComponent, mass: number) {
 	return provides;
 }
 
+/**
+ * Solve for the abv of a mixture that's just ethanol and water. There's an
+ * exact answer for these, all the way from 0 to 100%. The annealing solver
+ * can't get all the way to either end, because it only scales masses.
+ *
+ * @returns null if the mixture has any other ingredients
+ */
+function solveSpirit(mixture: Mixture, { abv, volume }: SolverTarget): Mixture | null {
+	const working = mixture.clone();
+	const ingredients = [...working.eachIngredient()].map(({ ingredient }) => ingredient);
+	const find = (substanceId: SubstanceId) =>
+		ingredients.find(
+			({ item }) => item instanceof SubstanceComponent && item.substanceId === substanceId,
+		);
+	const ethanol = find('ethanol');
+	const water = find('water');
+	if (!ethanol || !water || ingredients.length !== 2) return null;
+
+	const { ethanolMass, waterMass } = calculateAbvProportions(abv);
+	working.setIngredientMass(ethanolMass, ethanol.id);
+	working.setIngredientMass(waterMass, water.id);
+	return working.setVolume(volume);
+}
+
 export function solver(mixture: Mixture, otargets: SolverTarget) {
 	if (otargets.abv !== null && (otargets.abv < 0 || otargets.abv > 100)) {
 		throw new Error('Target ABV must be between 0 and 100');
@@ -227,6 +252,11 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 	}
 	if (otargets.pH !== null && (otargets.pH < 0 || otargets.pH > 14)) {
 		throw new Error('Target pH must be between 0 and 14');
+	}
+
+	if (otargets.brix === 0) {
+		const spirit = solveSpirit(mixture, otargets);
+		if (spirit) return spirit;
 	}
 
 	const tolerance = 0.0001;

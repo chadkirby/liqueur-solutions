@@ -76,6 +76,22 @@ describe('Mixture Store', () => {
 		expect((state.mixture.getIngredient(spiritId)!.item as Mixture).size).toBe(2);
 	});
 
+	it.each([0, 1, 50, 95, 97, 99, 99.9, 100])('can set a spirit to %f%% abv and back', (abv) => {
+		const store = new MixtureStore();
+		const id = store.addIngredientTo(null, standardSpirit());
+		const originalAbv = store.get('abv', id);
+		const originalVolume = store.get('volume', id);
+
+		store.setAbv(id, abv);
+		expect(store.get('abv', id)).toBeCloseTo(abv, 1);
+		expect(store.mixture.abv).toBeCloseTo(abv, 1);
+		expect(store.get('volume', id)).toBeCloseTo(originalVolume, 1);
+
+		store.setAbv(id, originalAbv);
+		expect(store.get('abv', id)).toBeCloseTo(originalAbv, 1);
+		expect(store.get('volume', id)).toBeCloseTo(originalVolume, 1);
+	});
+
 	it('should handle volume changes', () => {
 		const store = new MixtureStore();
 
