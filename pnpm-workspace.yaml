@@ -10,5 +10,9 @@ allowBuilds:
   utf-8-validate: false
   workerd: true
 
+# Clerk's wallet sign-in packages pin a ws with known vulnerabilities
+overrides:
+  'ws@>=8.0.0 <8.23.4': ^8.23.4
+
 patchedDependencies:
   svelte-5-ui-lib@0.12.6: patches/svelte-5-ui-lib.patch

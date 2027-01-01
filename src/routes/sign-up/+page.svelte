@@ -31,9 +31,9 @@
 		if (browser && signUpContainer && clerkInstanceValue) {
 			console.log('Mounting SignUp component...');
 			clerkInstanceValue.mountSignUp(signUpContainer, {
-				redirectUrl: data.next, // Pass redirect URL from load function
+				fallbackRedirectUrl: data.next, // Pass redirect URL from load function
 				// Add appearance options if needed
-				// appearance: { baseTheme: experimental__simple }
+				// appearance: { theme: 'simple' }
 			});
 		} else {
 			console.log('Conditions not met for mounting SignUp:', {

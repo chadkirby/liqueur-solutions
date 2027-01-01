@@ -1,9 +1,7 @@
 <script lang="ts">
 	// Import context tools and types
 	import { getContext, onMount, onDestroy } from 'svelte';
-	import type { Writable } from 'svelte/store';
 	import type { Clerk } from '@clerk/clerk-js';
-	import type { UserResource } from '@clerk/types'; // Keep if needed, maybe not here
 	import { browser } from '$app/env';
 	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 
@@ -33,9 +31,9 @@
 		if (browser && signInContainer && clerkInstanceValue) {
 			console.log('Mounting SignIn component...');
 			clerkInstanceValue.mountSignIn(signInContainer, {
-				redirectUrl: data.next, // Pass redirect URL from load function
+				fallbackRedirectUrl: data.next, // Pass redirect URL from load function
 				// Add appearance options if needed
-				// appearance: { baseTheme: experimental__simple }
+				// appearance: { theme: 'simple' }
 			});
 		} else {
 			console.log('Conditions not met for mounting SignIn:', {
