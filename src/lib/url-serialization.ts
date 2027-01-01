@@ -1,4 +1,4 @@
-import { Mixture } from '$lib/mixture.js';
+import { Mixture } from '#lib/mixture.js';
 import { compressSync } from 'fflate';
 import * as fflate from 'fflate';
 import {
@@ -7,8 +7,8 @@ import {
 	zUnifiedSerializationDataV2,
 	type StoredFileDataV0,
 	type UnifiedSerializationDataV2,
-} from '$lib/data-format.js';
-import { portV0DataToV1 } from '$lib/migrations/v0-v1.js';
+} from '#lib/data-format.js';
+import { portV0DataToV1 } from '#lib/migrations/v0-v1.js';
 import { v1ToV2, zFileDataV1 } from './data-format-v1.js';
 import { generateStorageId } from './storage-id.js';
 
@@ -40,7 +40,7 @@ export function serializeToUrl(name = 'mixture', mixture: Mixture): URL {
  * Deserializes a mixture from a URL-safe string.
  */
 export function deserializeFromUrl(
-	qs: string | URLSearchParams,
+	qs: string | Pick<URLSearchParams, 'get'>,
 	name = '',
 ): {
 	name: string;
@@ -56,7 +56,7 @@ export function deserializeFromUrl(
 /**
  * Decompresses a gz parameter from a URL into a mixture.
  */
-export function decompress(qs: URLSearchParams, name: string) {
+export function decompress(qs: Pick<URLSearchParams, 'get'>, name: string) {
 	const gz = qs.get('gz');
 	if (!gz) {
 		throw new Error('No compressed data found');

@@ -15,19 +15,6 @@ declare global {
 			};
 		}
 		// interface PageData {}
-
-		/**
-		 * Platform-specific context from Cloudflare.
-		 *
-		 * The env property contains bindings configured in wrangler.toml:
-		 */
-		interface Platform {
-			env?: {
-				/** D1 database for mixture files */
-				MIXTURES_DB?: D1Database;
-				[key: string]: unknown;
-			};
-		}
 	}
 }
 

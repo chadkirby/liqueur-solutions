@@ -1,7 +1,7 @@
-import { SubstanceComponent } from '$lib/ingredients/substance-component.js';
-import type { StoredFileDataV0, V0MixtureData } from '$lib/data-format.js';
-import type { FileDataV1, IngredientDbEntry } from '$lib/data-format-v1.js';
-import { componentId, Mixture } from '$lib/mixture.js';
+import { SubstanceComponent } from '#lib/ingredients/substance-component.js';
+import type { StoredFileDataV0, V0MixtureData } from '#lib/data-format.js';
+import type { FileDataV1, IngredientDbEntry } from '#lib/data-format-v1.js';
+import { componentId, Mixture } from '#lib/mixture.js';
 
 export function portV0DataToV1(data: Pick<StoredFileDataV0, 'mixture' | 'desc'>): FileDataV1 {
 	const { components } = data.mixture.data;

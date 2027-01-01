@@ -1,10 +1,10 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { getDB } from '$lib/cf-bindings.js';
-import { zIngredientItem } from '$lib/data-format.js';
-import { getIngredient } from '$lib/api-utils.js';
+import { getDB } from '#lib/cf-bindings.js';
+import { zIngredientItem } from '#lib/data-format.js';
+import { getIngredient } from '#lib/api-utils.js';
 
-export const GET: RequestHandler = async ({ params, platform, locals }) => {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	const mxId = params.mxId;
 	if (!mxId) {
 		throw error(400, 'Missing mxId');
@@ -13,10 +13,7 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 	if (!ingdtId) {
 		throw error(400, 'Missing ingdtId');
 	}
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 	if (!userId) {
 		throw error(401, 'Unauthorized');
@@ -33,20 +30,17 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 					: ''),
 		);
 	}
-	return json(parsed.data);
+	return Response.json(parsed.data);
 };
 
 // update the ingredient with the given id
-export const PUT: RequestHandler = async ({ params, request, platform, locals }) => {
+export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	const mxId = params.mxId;
 	const ingdtId = params.id;
 	if (!mxId || !ingdtId) {
 		throw error(400, 'Missing mxId or ingdtId');
 	}
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -65,20 +59,17 @@ export const PUT: RequestHandler = async ({ params, request, platform, locals })
 			 VALUES (?, ?, ?, ?)`,
 	);
 	await stmt.bind(userId, mxId, ingdtId, JSON.stringify(parsedData.data)).run();
-	return json({ ok: true });
+	return Response.json({ ok: true });
 };
 
 // delete the ingredient with the given id
-export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
+export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const mxId = params.mxId;
 	const ingdtId = params.id;
 	if (!mxId || !ingdtId) {
 		throw error(400, 'Missing mxId or ingdtId');
 	}
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -88,7 +79,7 @@ export const DELETE: RequestHandler = async ({ params, platform, locals }) => {
 	try {
 		const stmt = d1.prepare('DELETE FROM ingredients WHERE userid = ? AND mx_id = ? AND id = ?');
 		await stmt.bind(userId, mxId, ingdtId).run();
-		return json({ ok: true });
+		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[DELETE] Error processing ingredient:`, err.message, err);
 		throw error(500, `Failed to process DELETE: ${err.message}`);

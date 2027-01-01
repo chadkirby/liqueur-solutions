@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { Mixture } from '$lib/mixture.js';
+	import { Mixture } from '#lib/mixture.js';
 	import Helper from '../ui-primitives/Helper.svelte';
 	import AltUnitValue from '../AltUnitValue.svelte';
 	import type { DisplayProps } from './display-props.js';
 	import AbvSpinner from './AbvSpinner.svelte';
-	import { format } from '$lib/utils.js';
+	import { format } from '#lib/utils.js';
 
 	let {
 		ingredientItem,

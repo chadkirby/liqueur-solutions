@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import type { InMemoryIngredientItem } from '$lib/mixture-types.js';
-	import { sweetenerIds, type SweetenerType } from '$lib/ingredients/substances.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import type { InMemoryIngredientItem } from '#lib/mixture-types.js';
+	import { sweetenerIds, type SweetenerType } from '#lib/ingredients/substances.js';
 	import Dropdown from './Dropdown.svelte';
 
 	interface Props {

@@ -1,16 +1,13 @@
 /**
  * Server-side endpoint for listing a user's files.
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { getDB, type D1Result } from '$lib/cf-bindings.js';
-import { zFileDataV2 } from '$lib/data-format.js';
+import { getDB, type D1Result } from '#lib/cf-bindings.js';
+import { zFileDataV2 } from '#lib/data-format.js';
 
-export const GET: RequestHandler = async ({ platform, locals }) => {
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+export const GET: RequestHandler = async ({ locals }) => {
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -46,5 +43,5 @@ export const GET: RequestHandler = async ({ platform, locals }) => {
 		throw error(400, errorMessages.join('\n'));
 	}
 
-	return json(validMixtures);
+	return Response.json(validMixtures);
 };

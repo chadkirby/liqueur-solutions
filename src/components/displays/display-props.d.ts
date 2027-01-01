@@ -1,4 +1,4 @@
-import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 
 export interface DisplayProps {
 	ingredientId: string;

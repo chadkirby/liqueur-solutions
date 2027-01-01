@@ -4,7 +4,7 @@ import {
 	zIngredientItem,
 	type IngredientData,
 	type IngredientItemData,
-} from '$lib/data-format.js';
+} from '#lib/data-format.js';
 import type { D1Database } from './cf-bindings.js';
 
 export async function getIngredient(
@@ -18,7 +18,7 @@ export async function getIngredient(
 	const stmt = db.prepare('SELECT data FROM ingredients WHERE userid = ? AND mx_id = ? AND id = ?');
 	const result = await stmt.bind(userId, mxId, ingdtId).first();
 	if (!result) {
-		throw error(404, { message: `Ingredient not found for id: ${ingdtId}` });
+		throw error(404, `Ingredient not found for id: ${ingdtId}`);
 	}
 	return zIngredientItem.safeParse(JSON.parse(result.data as string));
 }
@@ -31,7 +31,7 @@ export async function getMixture(db: D1Database, spec: { userId: string; mxId: s
 	const stmt = db.prepare(`SELECT * FROM mixtures WHERE userid = ? AND id = ?`);
 	const result = await stmt.bind(userId, mxId).first();
 	if (!result) {
-		throw error(404, { message: `Mixture not found for id: ${mxId}` });
+		throw error(404, `Mixture not found for id: ${mxId}`);
 	}
 	// ensure starred is a boolean
 	result.starred = Boolean(result.starred);

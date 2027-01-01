@@ -1,4 +1,4 @@
-import { componentId } from '$lib/mixture.js';
+import { componentId } from '#lib/mixture.js';
 
 export type IdPrefix = `(${string})`;
 export type PrefixedId = `${IdPrefix}${string}`;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { CircleMinusSolid } from 'flowbite-svelte-icons';
 	import { Tooltip } from 'svelte-5-ui-lib';
 

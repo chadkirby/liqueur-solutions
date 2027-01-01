@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ReadOnlyValue from './ReadOnlyValue.svelte';
-	import { brixToSyrupProportion, format, type FormatOptions } from '$lib/utils.js';
+	import { brixToSyrupProportion, format, type FormatOptions } from '#lib/utils.js';
 	interface Props {
 		value: number | number[];
 		type: 'mass' | 'volume' | 'brix' | 'abv';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import NumberSpinner from '../NumberSpinner.svelte';
-	import { format as _format } from '$lib/utils.js';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import { format as _format } from '#lib/utils.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 
 	let {
 		ingredientId,

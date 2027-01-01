@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Dropdown from './Dropdown.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import type { SubstanceComponent } from '$lib/ingredients/substance-component.js';
-	import { Acids, type AcidType } from '$lib/ingredients/substances.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import type { SubstanceComponent } from '#lib/ingredients/substance-component.js';
+	import { Acids, type AcidType } from '#lib/ingredients/substances.js';
 
 	interface Props {
 		componentId: string;

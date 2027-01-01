@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { getTotals } from '$lib/utils.js';
+	import { getTotals } from '#lib/utils.js';
 	import MixtureList from '../../../components/MixtureList.svelte';
 	import BottomNav from '../../../components/nav/BottomNav.svelte';
-	import { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { page } from '$app/state';
 
 	import { onDestroy, onMount, setContext, untrack } from 'svelte';
-	import { Mixture } from '$lib/mixture.js';
-	import { persistenceContext } from '$lib/persistence.js';
-	import { getIngredientHash } from '$lib/data-format.js';
-	import { isStorageId } from '$lib/storage-id.js';
-	import { MIXTURE_STORE_CONTEXT_KEY, type MixtureStoreContext } from '$lib/contexts.js';
+	import { Mixture } from '#lib/mixture.js';
+	import { persistenceContext } from '#lib/persistence.js';
+	import { getIngredientHash } from '#lib/data-format.js';
+	import { isStorageId } from '#lib/storage-id.js';
+	import { MIXTURE_STORE_CONTEXT_KEY, type MixtureStoreContext } from '#lib/contexts.js';
 	import type { ServerLoadData } from './types.js';
 
 	// UI state

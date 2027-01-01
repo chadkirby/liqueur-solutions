@@ -1,16 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { readResponseBody } from '$lib/test-utils.js';
+import { readResponseBody } from '#lib/test-utils.js';
 
 let mockDB: any = {};
 
-vi.mock('$lib/cf-bindings.js', () => ({
-  getDB: () => mockDB,
+vi.mock('#lib/cf-bindings.js', () => ({
+  getDB: () => {
+		if (!mockDB) throw { status: 500 };
+		return mockDB;
+	},
 }));
 
 import { GET } from './+server.js';
 
 describe('GET /api/mixtures', () => {
-  let platform: any;
   let locals: any;
   let mockPreparedStatement: any;
   let mockBoundStatement: any;
@@ -25,17 +27,17 @@ describe('GET /api/mixtures', () => {
     mockDB = {
       prepare: vi.fn().mockReturnValue(mockPreparedStatement),
     };
-    platform = { some: 'platform' };
     locals = { userId: 'user123' };
   });
 
   it('returns 401 if unauthenticated', async () => {
-    const event = { platform, locals: {} } as any;
+    const event = { locals: {} } as any;
     await expect(GET(event)).rejects.toHaveProperty('status', 401);
   });
 
-  it('returns 500 if platform missing', async () => {
-    const event = { platform: undefined, locals } as any;
+  it('returns 500 if the database binding is missing', async () => {
+    mockDB = undefined;
+    const event = { locals } as any;
     await expect(GET(event)).rejects.toHaveProperty('status', 500);
   });
 
@@ -68,7 +70,7 @@ describe('GET /api/mixtures', () => {
       success: true,
     });
 
-    const event = { platform, locals } as any;
+    const event = { locals } as any;
     const response = await GET(event);
     expect(response.status).toBe(200);
 
@@ -102,7 +104,7 @@ describe('GET /api/mixtures', () => {
       success: true,
     });
 
-    const event = { platform, locals } as any;
+    const event = { locals } as any;
     const response = await GET(event);
     expect(response.status).toBe(200);
 
@@ -113,7 +115,7 @@ describe('GET /api/mixtures', () => {
 
   it('returns 500 on database error', async () => {
     mockBoundStatement.all.mockRejectedValueOnce(new Error('Database failure'));
-    const event = { platform, locals } as any;
+    const event = { locals } as any;
     await expect(GET(event)).rejects.toHaveProperty('status', 500);
   });
 });

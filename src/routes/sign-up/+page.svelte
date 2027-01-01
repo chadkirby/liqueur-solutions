@@ -2,8 +2,8 @@
 	// Import context tools and types
 	import { getContext, onMount, onDestroy } from 'svelte';
 	import type { Clerk } from '@clerk/clerk-js';
-	import { browser } from '$app/environment';
-	import { CLERK_CONTEXT_KEY, type ClerkContext } from '$lib/contexts.js';
+	import { browser } from '$app/env';
+	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 
 	interface Props {
 		// This prop is populated with the returned data from the load function

@@ -2,9 +2,9 @@
 	import { Button, Modal, Toast } from 'svelte-5-ui-lib';
 	import Portal from 'svelte-portal';
 	import QRCode from '@castlenine/svelte-qrcode';
-	import { MixtureStore } from '$lib/mixture-store.svelte.js';
-	import { shareModal } from '$lib/share-modal-store.svelte';
-	import { serializeToUrl } from '$lib/url-serialization.js';
+	import { MixtureStore } from '#lib/mixture-store.svelte.js';
+	import { shareModal } from '#lib/share-modal-store.svelte.ts';
+	import { serializeToUrl } from '#lib/url-serialization.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;

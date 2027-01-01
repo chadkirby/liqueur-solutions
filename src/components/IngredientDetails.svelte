@@ -3,17 +3,17 @@
 	import Brix from './displays/BrixDetails.svelte';
 	import EquivalentSugar from './displays/EquivalentSugar.svelte';
 	import Helper from './ui-primitives/Helper.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import MassDetails from './displays/MassDetails.svelte';
 	import VolumeDetails from './displays/VolumeDetails.svelte';
-	import { isMixture, Mixture } from '$lib/mixture.js';
+	import { isMixture, Mixture } from '#lib/mixture.js';
 	import PhDetails from './displays/PHDetails.svelte';
 	import ReadOnlyValue from './ReadOnlyValue.svelte';
 	import type {
 		InMemoryIngredient,
 		InMemoryMixture,
 		InMemorySubstance,
-	} from '$lib/mixture-types.js';
+	} from '#lib/mixture-types.js';
 
 	export {
 		saltDetails,

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import NumberSpinner from '../NumberSpinner.svelte';
-	import { Mixture } from '$lib/mixture.js';
+	import { Mixture } from '#lib/mixture.js';
 	import Helper from '../ui-primitives/Helper.svelte';
-	import { format as _format, brixToSyrupProportion } from '$lib/utils.js';
+	import { format as _format, brixToSyrupProportion } from '#lib/utils.js';
 	import AltUnitValue from '../AltUnitValue.svelte';
 	import type { DisplayProps } from './display-props.js';
 	import BrixSpinner from './BrixSpinner.svelte';

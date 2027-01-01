@@ -1,5 +1,5 @@
 import { Mixture } from './mixture.js';
-import { SchemaCollection } from '$lib/schema-collection.js';
+import { SchemaCollection } from '#lib/schema-collection.js';
 import svelteReactivityAdapter from '@signaldb/svelte';
 import createIndexedDBAdapter from '@signaldb/indexeddb';
 import {
@@ -9,8 +9,8 @@ import {
 	type FileDataV2,
 	type IngredientItemData,
 	type UnifiedSerializationDataV2,
-} from '$lib/data-format.js';
-import { browser } from '$app/environment';
+} from '#lib/data-format.js';
+import { browser } from '$app/env';
 import { syncManager } from './sync-manager.js';
 
 function listen(collection: SchemaCollection<any, any>, name: string) {

@@ -9,18 +9,18 @@
 		StarOutline,
 	} from 'flowbite-svelte-icons';
 	import Portal from 'svelte-portal';
-	import { filesDrawer } from '$lib/files-drawer-store.svelte';
-	import { isStorageId, toStorageId, type StorageId } from '$lib/storage-id.js';
-	import { openFile, openFileInNewTab } from '$lib/open-file.js';
-	import { type MixtureStore } from '$lib/mixture-store.svelte.js';
+	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
+	import { isStorageId, toStorageId, type StorageId } from '#lib/storage-id.js';
+	import { openFile, openFileInNewTab } from '#lib/open-file.js';
+	import { type MixtureStore } from '#lib/mixture-store.svelte.js';
 	import Button from '../ui-primitives/Button.svelte';
-	import { getIngredientHash, type UnifiedSerializationDataV2 } from '$lib/data-format.js';
+	import { getIngredientHash, type UnifiedSerializationDataV2 } from '#lib/data-format.js';
 	import Helper from '../ui-primitives/Helper.svelte';
-	import { decompress, deserialize } from '$lib/url-serialization.js';
-	import { Mixture } from '$lib/mixture.js';
-	import { resolveRelativeUrl } from '$lib/utils.js';
+	import { decompress, deserialize } from '#lib/url-serialization.js';
+	import { Mixture } from '#lib/mixture.js';
+	import { resolveRelativeUrl } from '#lib/utils.js';
 
-	import { persistenceContext } from '$lib/persistence.js';
+	import { persistenceContext } from '#lib/persistence.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;

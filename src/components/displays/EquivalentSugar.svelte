@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { format } from '$lib/utils.js';
+	import { format } from '#lib/utils.js';
 	import AltUnitValue from '../AltUnitValue.svelte';
 	import type { DisplayProps } from './display-props.js';
 	import Helper from '../ui-primitives/Helper.svelte';
-	import { Sweeteners } from '$lib/ingredients/substances.js';
+	import { Sweeteners } from '#lib/ingredients/substances.js';
 
 	let { ingredientItem: component, class: classProp, mass }: DisplayProps = $props();
 

@@ -1,18 +1,15 @@
 /**
  * Server-side endpoint for GET a user's ingredient item from D1.
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { getDB } from '$lib/cf-bindings.js';
-import { getAllIngredients } from '$lib/api-utils.js';
+import { getDB } from '#lib/cf-bindings.js';
+import { getAllIngredients } from '#lib/api-utils.js';
 
-export const GET: RequestHandler = async ({ params, platform, locals }) => {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	const mxId = params.mxId;
 
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -24,20 +21,17 @@ export const GET: RequestHandler = async ({ params, platform, locals }) => {
 
 	const { ingredients } = await getAllIngredients(d1, { userId, mxId });
 	if (!ingredients.length) {
-		throw error(404, { message: `No ingredients found for mixture id: ${mxId}` });
+		throw error(404, `No ingredients found for mixture id: ${mxId}`);
 	}
-	return json(ingredients);
+	return Response.json(ingredients);
 };
 
-export const DELETE: RequestHandler = async ({ params, request, platform, locals }) => {
+export const DELETE: RequestHandler = async ({ params, request, locals }) => {
 	const mxId = params.mxId;
 	if (!mxId) {
 		throw error(400, 'Missing mxId');
 	}
-	if (!platform) {
-		throw error(500, 'D1 not available in development mode');
-	}
-	const d1 = getDB(platform);
+	const d1 = getDB();
 	const userId = locals.userId; // Populated by Clerk middleware
 
 	if (!userId) {
@@ -47,7 +41,7 @@ export const DELETE: RequestHandler = async ({ params, request, platform, locals
 	try {
 		const stmt = d1.prepare('DELETE FROM ingredients WHERE userid = ? AND mx_id = ?');
 		await stmt.bind(userId, mxId).run();
-		return json({ ok: true });
+		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[DELETE] Error processing ingredient:`, err.message, err);
 		throw error(500, `Failed to process DELETE: ${err.message}`);

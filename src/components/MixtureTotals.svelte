@@ -1,13 +1,13 @@
 <script lang="ts" module>
 	import Cal from './displays/Cal.svelte';
 	import BrixDetails from './displays/BrixDetails.svelte';
-	import type { MixtureStore } from '$lib/mixture-store.svelte.js';
+	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import MassDetails from './displays/MassDetails.svelte';
 	import VolumeDetails from './displays/VolumeDetails.svelte';
-	import { isEmptyMixture, Mixture } from '$lib/mixture.js';
+	import { isEmptyMixture, Mixture } from '#lib/mixture.js';
 	import PhDetails from './displays/PHDetails.svelte';
 	import AbvDetails from './displays/AbvDetails.svelte';
-	import { isAcidId, isSweetenerId } from '$lib/ingredients/substances.js';
+	import { isAcidId, isSweetenerId } from '#lib/ingredients/substances.js';
 
 	export { mixtureTotals, ingredientTotals };
 </script>
