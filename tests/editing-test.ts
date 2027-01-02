@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stored } from './stored.js';
 
 async function newMixture(page: Page) {
 	await page.goto('/new');
@@ -81,6 +82,14 @@ test('undo brings back a removed ingredient, and takes away an added one', async
 	await expect(ingredients).toHaveCount(3);
 
 	// What was undone is also what was saved
+	const id = new URL(page.url()).pathname.split('/')[1];
+	await expect
+		.poll(async () =>
+			(await stored(page, `ingredient-db-${id}`)).filter(
+				({ item }: any) => item.id === 'citric-acid',
+			),
+		)
+		.toEqual([]);
 	await page.reload();
 	await expect(ingredients).toHaveCount(3);
 });
