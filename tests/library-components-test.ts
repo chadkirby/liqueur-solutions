@@ -4,17 +4,19 @@ test('the row opens and closes its details, but its fields do not', async ({ pag
 	await page.goto('/new');
 	const row = page.getByTestId('mixture-ingredient-accordion-header').first();
 	const details = page.getByTestId('mixture-ingredient-accordion-details');
-	const name = row.getByRole('textbox').last();
+	const name = details.getByRole('textbox', { name: 'Name' });
 
 	// Spaces and arrow keys belong to the field, not to the row around it
+	await row.click({ position: { x: 20, y: 4 } });
+	await expect(details).toHaveCount(1);
 	await name.click();
 	await page.keyboard.type('my  rum');
 	await page.keyboard.press('Enter');
 	await expect(name).toHaveValue('my  rum');
-	await expect(details).toHaveCount(0);
-
-	await row.click({ position: { x: 20, y: 4 } });
+	await expect(row).toContainText('my rum Spirit');
+	await row.getByRole('textbox').first().click();
 	await expect(details).toHaveCount(1);
+
 	await row.click({ position: { x: 20, y: 4 } });
 	await expect(details).toHaveCount(0);
 
@@ -27,11 +29,14 @@ test('can add a saved mixture while editing a mixture inside another', async ({ 
 	await page.goto('/new');
 	await expect(page.getByTestId('mixture-list')).toBeVisible();
 	await page.goto('/new');
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await page.getByRole('button', { name: 'empty mixture' }).click();
 
 	const editor = page.getByRole('dialog', { name: /^Editing/ });
-	await editor.getByRole('button', { name: 'saved mixture' }).click();
+	await expect(editor).toBeVisible();
+	// The choices close, and open again for what goes in the empty mixture
+	await expect(page.getByTestId('add-button-saved')).toHaveCount(1);
+	await page.getByRole('button', { name: 'saved mixture' }).click();
 	const drawer = page.getByRole('dialog', { name: 'Saved Mixtures' });
 	await drawer.locator('button:not([disabled])').filter({ hasText: 'Add' }).first().click();
 
@@ -45,7 +50,7 @@ test('copying the link says so', async ({ page, context, browserName }) => {
 	test.skip(browserName !== 'chromium', 'Only Chromium lets a test grant clipboard access');
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/new');
-	await page.getByLabel('Share').click();
+	await page.getByRole('button', { name: 'Share' }).click();
 	await page.getByRole('button', { name: 'Copy URL' }).click();
 	await expect(page.getByRole('status')).toHaveText('Copied to clipboard');
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('?gz=');
@@ -53,13 +58,14 @@ test('copying the link says so', async ({ page, context, browserName }) => {
 
 test('buttons explain themselves on hover', async ({ page }) => {
 	await page.goto('/new');
-	await page.locator('#share-button').hover();
-	await expect(page.getByText('Share this mixture', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
+	await page.locator('button[id^=files-drawer-remove]').first().hover();
+	await expect(page.getByText(/^Delete \w+/)).toBeVisible();
 });
 
 test('opening the share dialog does not highlight a button in it', async ({ page }) => {
 	await page.goto('/new');
-	await page.getByLabel('Share').click();
+	await page.getByRole('button', { name: 'Share' }).click();
 	await expect(page.getByRole('dialog', { name: 'Share this mixture' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#share-button')).toBeFocused();

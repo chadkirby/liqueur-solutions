@@ -5,8 +5,10 @@
 		value: number | number[];
 		type: 'mass' | 'volume' | 'brix' | 'abv';
 		molecularMass?: number;
+		/** The unit to show first */
+		startAt?: FormatOptions['unit'];
 	}
-	let { value, type, molecularMass }: Props = $props();
+	let { value, type, molecularMass, startAt }: Props = $props();
 
 	let arrayVal = $derived(Array.isArray(value) ? value : [value]);
 
@@ -47,7 +49,13 @@
 		}[type],
 	);
 
-	let altIndex = $state(0);
+	// svelte-ignore state_referenced_locally
+	let altIndex = $state(
+		Math.max(
+			0,
+			alternates.findIndex(({ options }) => options.unit === startAt),
+		),
+	);
 
 	function rotateAlternates(event: MouseEvent) {
 		// The totals sit inside a header that opens and closes when it's clicked

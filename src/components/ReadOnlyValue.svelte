@@ -36,7 +36,15 @@
 
 <button
 	{onclick}
-	class={['flex', 'ls-rounded-box', 'cursor-pointer', 'w-full', 'bg-primary-50', 'opacity-75']}
+	class={[
+		'flex',
+		'ls-rounded-box',
+		'text-sm!',
+		'cursor-pointer',
+		'w-full',
+		'bg-primary-50',
+		'opacity-75',
+	]}
 >
 	<span class={['text-center', 'w-full', 'font-normal', 'font-mono', 'whitespace-nowrap']}>
 		{#each formatted as html}

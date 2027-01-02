@@ -10,6 +10,8 @@
 		StarOutline,
 	} from 'flowbite-svelte-icons';
 	import { version } from '$app/env';
+	import { goto } from '$app/navigation';
+	import { serializeToUrl } from '#lib/url-serialization.js';
 	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
 	import { isStorageId, toStorageId, type StorageId } from '#lib/storage-id.js';
 	import { openFile, openFileInNewTab } from '#lib/open-file.js';
@@ -57,6 +59,12 @@
 	function focusDialog(event: Event) {
 		event.preventDefault();
 		dialogElement?.focus();
+	}
+
+	function openCopy() {
+		filesDrawer.close();
+		const copyUrl = serializeToUrl(`${mixtureStore.name} Copy`, mixtureStore.mixture);
+		goto(`${copyUrl.pathname}${copyUrl.search}`, { refreshAll: true });
 	}
 
 	async function removeItem(key: string) {
@@ -214,6 +222,12 @@
 {/snippet}
 
 {#snippet fileList()}
+	<div class="mb-3 flex gap-2">
+		<Button id="new-button" class="flex-1 py-1.5" onclick={() => openFile(null)}>
+			New mixture
+		</Button>
+		<Button id="open-copy-button" class="flex-1 py-1.5" onclick={openCopy}>Copy this one</Button>
+	</div>
 	{#each files as { name, id, desc, updated, starred } (id)}
 		{@const lastAccess = new Date(updated).toLocaleDateString(navigator.language, {
 			year: '2-digit',

@@ -5,36 +5,25 @@
 
 	interface Props {
 		children: Snippet;
-		class?: string | string[];
-		basis?: string;
+		/** What the menu is for, for screen readers */
+		label: string;
 		value: string;
-		onclick?: (e: Event) => void;
 		onchange: ChangeEventHandler<HTMLSelectElement>;
 	}
 
-	let {
-		children,
-		value,
-		class: classProp,
-		basis = '',
-		onclick = () => {},
-		onchange,
-	}: Props = $props();
+	let { children, label, value, onchange }: Props = $props();
 </script>
 
-<div class={['flex', 'flex-row', 'gap-1', 'relative', basis, classProp]}>
+<div class="relative">
 	<select
-		class={['w-full', 'appearance-none', 'ls-rounded-box', 'leading-[18px]', 'pl-6', 'py-1']}
+		aria-label={label}
+		class="ls-rounded-box h-8 w-full appearance-none truncate bg-primary-100 pl-1.5 pr-5 min-[360px]:pl-2 min-[360px]:pr-6"
 		{value}
-		{onclick}
 		{onchange}
 	>
 		{@render children()}
 	</select>
 	<ChevronDownOutline
-		class="
-			pointer-events-none
-			absolute
-			left-1 top-0.5 h-5 w-5 text-primary-500"
+		class="pointer-events-none absolute right-0.5 min-[360px]:right-1 top-1/2 h-5 w-5 -translate-y-1/2 text-primary-600"
 	/>
 </div>

@@ -13,6 +13,11 @@ test('index page has landing content', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Get Started' })).toBeVisible();
 });
 
+async function openTotals(page: Page) {
+	const arrow = page.getByRole('button', { name: 'Details of Totals' });
+	if ((await arrow.getAttribute('aria-expanded')) !== 'true') await arrow.click();
+}
+
 async function expectTotals(
 	page: Page,
 	expected: { volume: string; abv: string; brix: string; mass: string; cal: string },
@@ -23,6 +28,7 @@ async function expectTotals(
 	);
 	await expect(totals.getByTestId('abv-detail').getByRole('textbox')).toHaveValue(expected.abv);
 	await expect(totals.getByTestId('brix-detail').getByRole('textbox')).toHaveValue(expected.brix);
+	await openTotals(page);
 	await expect(totals.getByTestId('mass-detail').getByRole('button')).toContainText(expected.mass);
 	await expect(totals.getByTestId('cal-detail').getByRole('button')).toContainText(expected.cal);
 }
@@ -62,6 +68,7 @@ test('can edit spirit volume directly', async ({ page }) => {
 
 test('can edit spirit volume with arrows', async ({ page }) => {
 	await page.goto(standardMixture);
+	await openTotals(page); // First, because this takes the focus
 
 	await page.getByRole('button', { name: 'Details of Spirit' }).click();
 	await spiritRow(page).getByRole('textbox').first().click();
@@ -94,7 +101,7 @@ test('can edit spirit volume with arrows', async ({ page }) => {
 
 test('can show share modal', async ({ page }) => {
 	await page.goto(standardMixture);
-	await page.getByLabel('Share').click();
+	await page.getByRole('button', { name: 'Share' }).click();
 	await expect(page.getByTestId('share-modal')).toBeVisible();
 	await expect(page.getByTestId('share-modal').locator('#qr-code').getByRole('img')).toBeVisible();
 	// click outside the modal to close it
@@ -104,7 +111,7 @@ test('can show share modal', async ({ page }) => {
 
 test('esc closes share modal', async ({ page }) => {
 	await page.goto(standardMixture);
-	await page.getByLabel('Share').click();
+	await page.getByRole('button', { name: 'Share' }).click();
 	await expect(page.getByTestId('share-modal')).toBeVisible();
 	// click outside the modal to close it
 	await page.keyboard.press('Escape');
@@ -113,7 +120,7 @@ test('esc closes share modal', async ({ page }) => {
 
 test('can show files drawer', async ({ page }) => {
 	await page.goto(standardMixture);
-	await page.getByLabel('Files').click();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
 	await expect(page.getByTestId('app-version')).toHaveText(
 		/^Version \w+ \d+, 20\d\d.+\([0-9a-f]{7,}\)$/,
@@ -125,7 +132,7 @@ test('can show files drawer', async ({ page }) => {
 
 test('can show files drawer and close with esc', async ({ page }) => {
 	await page.goto(standardMixture);
-	await page.getByLabel('Files').click();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).not.toBeVisible({
@@ -133,39 +140,33 @@ test('can show files drawer and close with esc', async ({ page }) => {
 	});
 });
 
-test('can toggle add/remove mode', async ({ page }) => {
-	await page.goto(standardMixture);
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
-	await expect(page.getByTestId('add-button').first()).toBeVisible();
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
-	await expect(page.getByTestId('add-button')).not.toBeVisible({ timeout: 100 });
-});
-
 test('can add all available ingredients', async ({ page }) => {
 	await page.goto('/new');
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
-	while ((await (await page.getByTestId('remove-button').all()).length) > 0) {
-		await page.getByTestId('remove-button').last().click({ timeout: 1000 });
+	const rows = page.getByTestId('mixture-ingredient-accordion-header');
+	await expect(rows).toHaveCount(3);
+	for (let left = 2; left >= 0; left--) {
+		await page
+			.getByRole('button', { name: /^Details of (?!Totals)/ })
+			.first()
+			.click();
+		await page.getByTestId('remove-button').first().click();
+		await expect(rows).toHaveCount(left);
 	}
-	expect(
-		await page.getByTestId('mixture-ingredient-accordion-header').count(),
-		'sanity check: no ingredients are visible',
-	).toBe(0);
-	const adders = await page.getByTestId('add-button').all();
-	for (const [i, element] of adders.entries()) {
-		await element.click({ timeout: 1000 });
-		expect(
-			await page.getByTestId('mixture-ingredient-accordion-header').count(),
-			`ingredient ${await element.innerText()} was not added`,
-		).toBe(i + 1);
+	await expect(page.getByText('No ingredients yet')).toBeVisible();
+
+	const choices = ['spirit', 'sweetener', 'syrup', 'water', 'citrus juice', 'salt', 'acid'];
+	for (const [i, choice] of choices.entries()) {
+		await page.getByRole('button', { name: 'Add', exact: true }).click();
+		await page.getByTestId('add-button').getByText(choice, { exact: true }).click();
+		await expect(rows, `${choice} was added`).toHaveCount(i + 1);
+		await expect(page.getByTestId('add-button')).toHaveCount(0);
 	}
 
 	// make sure we can show details on all items
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
-	const headers = await page.getByRole('button', { name: /^Details of (?!Totals)/ }).all();
-	expect(headers).toHaveLength(adders.length);
-	for (const [i, header] of headers.entries()) {
-		await header.click();
+	const arrows = await page.getByRole('button', { name: /^Details of (?!Totals)/ }).all();
+	expect(arrows).toHaveLength(choices.length);
+	for (const [i, arrow] of arrows.entries()) {
+		await arrow.click();
 		await expect(page.getByTestId('mixture-ingredient-accordion-details')).toHaveCount(i + 1);
 	}
 });
@@ -184,6 +185,7 @@ test('can open a copy of a mixture and edits are isolated', async ({ page }) => 
 	const initialSpiritVolume = await spiritVolumeInput.inputValue();
 
 	// Click the "Open a copy" button
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 	await page.locator('#open-copy-button').click();
 
 	// Wait for navigation/update to complete, might need a more specific wait

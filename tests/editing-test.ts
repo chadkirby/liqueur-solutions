@@ -7,7 +7,7 @@ async function newMixture(page: Page) {
 
 test('a salt is measured in grams and can be changed to another salt', async ({ page }) => {
 	await newMixture(page);
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await page.getByTestId('add-button').filter({ hasText: 'salt' }).click();
 
 	const salt = page.getByTestId('mixture-ingredient-accordion-header').last();
@@ -28,12 +28,39 @@ test('an ABV that cannot be reached says why', async ({ page }) => {
 	await expect(abv).toHaveValue('26.7');
 });
 
-test('switching the unit of the total mass leaves the substance table closed', async ({ page }) => {
+test('the totals stay on screen, and their bar opens the substance table', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 400 });
 	await newMixture(page);
-	const mass = page.getByTestId('mixture-totals').getByTestId('mass-detail').getByRole('button');
+	await page.mouse.move(200, 300);
+	await page.mouse.wheel(0, 1000);
+	const totals = page.getByTestId('mixture-totals');
+	await expect(totals.getByTestId('abv-detail')).toBeInViewport();
+
+	const table = page.getByRole('columnheader', { name: 'Substance' });
+	await expect(table).toHaveCount(0);
+	await page.getByRole('button', { name: 'Details of Totals' }).click();
+	await expect(table).toBeVisible();
+	const mass = totals.getByTestId('mass-detail').getByRole('button');
 	await mass.click();
 	await expect(mass).toContainText('oz');
-	await expect(page.getByRole('columnheader', { name: 'Substance' })).toHaveCount(0);
+	await expect(table).toBeVisible();
+});
+
+test('the menu of spirits sets the name, and leaves the ABV alone', async ({ page }) => {
+	await newMixture(page);
+	const row = page.getByTestId('mixture-ingredient-accordion-header').first();
+	const type = row.getByRole('combobox');
+	const name = page.getByRole('textbox', { name: 'Name', exact: true });
+	await type.selectOption('gin');
+	await expect(row.getByRole('textbox', { name: /^ABV/ })).toHaveValue('40.0');
+	await expect(name).toHaveCount(0);
+
+	await type.selectOption('other');
+	await expect(name).toBeFocused();
+	await expect(name).toHaveValue('gin');
+	await page.keyboard.type('Batch 12');
+	await expect(type).toHaveValue('other');
+	await expect(row).toContainText('Batch 12');
 });
 
 test('the buttons in the mixtures list only act when pressed', async ({ page }) => {
@@ -41,7 +68,7 @@ test('the buttons in the mixtures list only act when pressed', async ({ page }) 
 	const firstUrl = page.url();
 	await newMixture(page);
 	const secondUrl = page.url();
-	await page.getByLabel('Files').click();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 
 	const enabled = (name: string) =>
 		page.locator('button:not([disabled])').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
@@ -65,13 +92,13 @@ test('undo brings back a removed ingredient, and takes away an added one', async
 	const ingredients = page.getByTestId('mixture-ingredient-accordion-header');
 	const undo = page.getByRole('button', { name: 'Undo' });
 	await expect(ingredients).toHaveCount(3);
-	await page.getByRole('button', { name: 'Add/Remove' }).click();
-
+	await page.getByRole('button', { name: /^Details of Spirit/ }).click();
 	await page.getByTestId('remove-button').first().click();
 	await expect(ingredients).toHaveCount(2);
 	await undo.click();
 	await expect(ingredients).toHaveCount(3);
 
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await page.getByTestId('add-button').filter({ hasText: 'acid' }).click();
 	await expect(ingredients).toHaveCount(4);
 	await undo.click();

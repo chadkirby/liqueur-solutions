@@ -14,6 +14,8 @@
 		brix: number;
 		mixtureStore: MixtureStore;
 		class?: string;
+		label?: string;
+		variant?: 'box' | 'bar';
 		unitSuffix?: string;
 	} = $props();
 

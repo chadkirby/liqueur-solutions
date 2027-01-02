@@ -96,6 +96,7 @@ test('a copy of a mixture survives slow storage and a reload', async ({ page }) 
 	await expect(nameInput).toHaveValue('Test Mixture');
 	const ingredientCount = await ingredients.count();
 
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 	await page.locator('#open-copy-button').click();
 	await expect(nameInput).toHaveValue('Test Mixture Copy');
 	await expect(ingredients).toHaveCount(ingredientCount);
@@ -113,7 +114,7 @@ test('importing a file saves each distinct mixture once', async ({ page }) => {
 	const sawError = await watchForErrorFlash(page);
 	await page.goto('/new');
 	const originalName = await page.getByPlaceholder('Name your mixture').inputValue();
-	await page.getByLabel('Files').click();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 
 	// Star the new mixture and export it, to get a file in the current format.
 	const savedMixture = page.locator('div.flex-row', {

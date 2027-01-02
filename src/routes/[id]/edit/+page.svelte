@@ -17,6 +17,7 @@
 	let mixtureName = $state<string>('');
 	let unsubscribeMixture: (() => void) | null = null;
 	let persistenceReady = $state(false);
+	let isAdding = $state(false);
 
 	// The store on screen, and how many of its changes are still being saved.
 	let openStore: MixtureStore | null = null;
@@ -184,7 +185,7 @@
 	<title>{mixtureName ? `${mixtureName} – Liqueur Solutions` : 'Loading…'}</title>
 </svelte:head>
 
-<div class="p-2 max-w-2xl mx-auto font-sans">
+<div class="mx-auto min-h-dvh max-w-2xl bg-primary-50 font-sans">
 	{#if !persistenceReady}
 		<div class="p-4 text-gray-600">Loading mixture…</div>
 	{:else if error}
@@ -193,7 +194,7 @@
 			<a href="/new" class="text-blue-600 hover:underline">Create a new mixture</a>
 		</div>
 	{:else if mixtureStore}
-		<MixtureList {mixtureStore} />
-		<BottomNav {mixtureStore} />
+		<MixtureList {mixtureStore} bind:isAdding />
+		<BottomNav {mixtureStore} onAdd={() => (isAdding = true)} />
 	{/if}
 </div>

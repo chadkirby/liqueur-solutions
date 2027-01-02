@@ -1,127 +1,96 @@
 <script lang="ts">
-	import ShareModal from './ShareModal.svelte';
-	import FilesDrawer from './FilesDrawer.svelte';
 	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
-	import Tooltip from '../ui-primitives/Tooltip.svelte';
-	import {
-		FileOutline,
-		ListOutline,
-		ArrowUpFromBracketOutline,
-		FileCopyOutline,
-		UndoOutline,
-		RedoOutline,
-	} from 'flowbite-svelte-icons';
-	import { goto } from '$app/navigation';
-	import { shareModal } from '#lib/share-modal-store.svelte.ts';
 	import { MixtureStore } from '#lib/mixture-store.svelte.js';
-	import { openFile } from '#lib/open-file.js';
-	import { serializeToUrl } from '#lib/url-serialization.js';
+	import { shareModal } from '#lib/share-modal-store.svelte.ts';
+	import {
+		ArrowUpFromBracketOutline,
+		ListOutline,
+		PlusOutline,
+		RedoOutline,
+		UndoOutline,
+	} from 'flowbite-svelte-icons';
+	import FilesDrawer from './FilesDrawer.svelte';
+	import ShareModal from './ShareModal.svelte';
 
 	interface Props {
 		mixtureStore: MixtureStore;
+		onAdd: () => void;
 	}
 
-	let { mixtureStore }: Props = $props();
-	let disableUndo = $derived(mixtureStore.undoCount === 0);
-	let disableRedo = $derived(mixtureStore.redoCount === 0);
-
-	function openCopy() {
-		const copyUrl = serializeToUrl(`${mixtureStore.name} Copy`, mixtureStore.mixture);
-		goto(`${copyUrl.pathname}${copyUrl.search}`, {
-			refreshAll: true,
-		});
-	}
+	let { mixtureStore, onAdd }: Props = $props();
 
 	interface NavButton {
 		id: string;
 		label: string;
-		/** Defaults to the label */
-		tooltip?: string;
 		disabled?: boolean;
+		isMain?: boolean;
 		onclick: () => void;
-		Icon: typeof FileOutline;
+		Icon: typeof ListOutline;
 	}
-
-	const btnClass = `
-  inline-flex
-  items-center
-  justify-center
-  w-10
-  h-10
-  font-medium
-  bg-secondary-600
-  rounded-full
-  hover:bg-secondary-700
-  group
-  focus:ring-4
-  focus:ring-secondary-300
-  focus:outline-hidden
-  `;
 </script>
 
-{#snippet navButton({ id, label, tooltip = label, disabled = false, onclick, Icon }: NavButton)}
-	<Tooltip text={tooltip} {id} {disabled} {onclick}>
-		{#snippet trigger(props)}
-			<button {...props} type="button" {disabled} aria-label={label} class={btnClass}>
-				<Icon class={disabled ? 'text-primary-500' : 'text-primary-100'} />
-			</button>
-		{/snippet}
-	</Tooltip>
+{#snippet navButton({ id, label, disabled = false, isMain = false, onclick, Icon }: NavButton)}
+	<button
+		{id}
+		type="button"
+		{disabled}
+		{onclick}
+		class={[
+			'flex h-12 min-w-14 flex-col items-center justify-center rounded-xl px-2 text-xs',
+			isMain ? 'bg-primary-800 text-white' : 'text-primary-700 disabled:text-primary-400',
+		]}
+	>
+		<Icon />
+		{label}
+	</button>
 {/snippet}
 
 <nav
-	class="w-full z-30 border-primary-200 fixed h-16 max-w-lg -translate-x-1/2 rtl:translate-x-1/2 bg-white border rounded-full bottom-4 start-1/2"
+	aria-label="Mixture"
+	class="no-print fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-2xl items-center justify-around border-t border-primary-300 bg-white px-1 py-1.5"
 >
-	<section class="h-full max-w-lg mx-auto flex items-center justify-around">
-		{@render navButton({
-			id: 'file-drawer-button',
-			label: 'Files',
-			tooltip: 'Show saved mixture files',
-			onclick: () => filesDrawer.openWith(null),
-			Icon: ListOutline,
-		})}
-
-		<section class="flex flex-row gap-4">
-			{@render navButton({
-				id: 'undo-button',
-				label: 'Undo',
-				disabled: disableUndo,
-				onclick: () => mixtureStore.undo(),
-				Icon: UndoOutline,
-			})}
-			{@render navButton({
-				id: 'redo-button',
-				label: 'Redo',
-				disabled: disableRedo,
-				onclick: () => mixtureStore.redo(),
-				Icon: RedoOutline,
-			})}
-		</section>
-		<section class="flex flex-row gap-4">
-			{@render navButton({
-				id: 'new-button',
-				label: 'New File',
-				tooltip: 'Create a new mixture',
-				onclick: () => openFile(null),
-				Icon: FileOutline,
-			})}
-			{@render navButton({
-				id: 'open-copy-button',
-				label: 'Open a copy',
-				tooltip: 'Open a copy of this mixture',
-				onclick: openCopy,
-				Icon: FileCopyOutline,
-			})}
-		</section>
-		{@render navButton({
-			id: 'share-button',
-			label: 'Share',
-			tooltip: 'Share this mixture',
-			onclick: shareModal.open,
-			Icon: ArrowUpFromBracketOutline,
-		})}
-	</section>
+	{@render navButton({
+		id: 'file-drawer-button',
+		label: 'Mixtures',
+		onclick: () => filesDrawer.openWith(null),
+		Icon: ListOutline,
+	})}
+	{@render navButton({
+		id: 'undo-button',
+		label: 'Undo',
+		disabled: mixtureStore.undoCount === 0,
+		onclick: () => mixtureStore.undo(),
+		Icon: UndoOutline,
+	})}
+	{@render navButton({
+		id: 'redo-button',
+		label: 'Redo',
+		disabled: mixtureStore.redoCount === 0,
+		onclick: () => mixtureStore.redo(),
+		Icon: RedoOutline,
+	})}
+	{@render navButton({
+		id: 'add-button',
+		label: 'Add',
+		isMain: true,
+		onclick: onAdd,
+		Icon: PlusOutline,
+	})}
+	{@render navButton({
+		id: 'share-button',
+		label: 'Share',
+		onclick: shareModal.open,
+		Icon: ArrowUpFromBracketOutline,
+	})}
 </nav>
 
 <FilesDrawer {mixtureStore} />
 <ShareModal {mixtureStore} />
+
+<style>
+	@media print {
+		.no-print {
+			display: none;
+		}
+	}
+</style>

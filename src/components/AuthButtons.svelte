@@ -11,10 +11,6 @@
 		$clerkInstance?.openSignIn({});
 	}
 
-	function handleSignUp() {
-		$clerkInstance?.openSignUp({});
-	}
-
 	function handleOpenUserProfile() {
 		$clerkInstance?.openUserProfile({});
 	}
@@ -89,18 +85,11 @@
 		{/if}
 	</div>
 {:else}
-	<div class="flex items-center gap-x-2">
-		<button
-			onclick={handleSignIn}
-			class="rounded-full w-16 p-0.5 text-center border border-primary-300 text-primary-900 font-medium text-sm"
-		>
-			Sign in
-		</button>
-		<button
-			onclick={handleSignUp}
-			class="rounded-full w-16 p-0.5 text-center border border-primary-300 bg-white font-medium text-sm"
-		>
-			Sign up
-		</button>
-	</div>
+	<!-- The sign-in window also has a link to sign up -->
+	<button
+		onclick={handleSignIn}
+		class="h-8 shrink-0 rounded-full border border-primary-300 bg-white px-3 text-[13px] text-primary-800"
+	>
+		Sign in
+	</button>
 {/if}

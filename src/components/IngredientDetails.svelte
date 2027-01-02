@@ -45,8 +45,6 @@
 		const degF = (degC * 9) / 5 + 32;
 		return [degF, degC];
 	}
-
-	const widthClass = 'flex-auto min-w-16';
 </script>
 
 {#snippet sweetenerDetails(
@@ -57,38 +55,16 @@
 )}
 	{@const id = ingredient.id}
 	{@const component = ingredient.item}
-	<MassDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<VolumeDetails
-		{mixtureStore}
-		ingredientId={id}
-		{component}
-		{volume}
-		readonly={true}
-		class={widthClass}
-	/>
+	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<VolumeDetails {mixtureStore} ingredientId={id} {component} {volume} readonly={true} />
 	<EquivalentSugar
 		{mixtureStore}
 		ingredientId={id}
 		ingredientItem={component}
 		{mass}
 		readonly={true}
-		class={widthClass}
 	/>
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
 {/snippet}
 
 {#snippet defaultDetails(
@@ -100,35 +76,14 @@
 	{@const id = ingredient.id}
 	{@const component = ingredient.item}
 	{@const density = isMixture(component) ? component.getDensity() : component.pureDensity}
-	<VolumeDetails
-		{mixtureStore}
-		ingredientId={id}
-		{component}
-		{volume}
-		readonly={true}
-		class={widthClass}
-	/>
-	<MassDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<div class={['mx-1', widthClass]}>
+	<VolumeDetails {mixtureStore} ingredientId={id} {component} {volume} readonly={true} />
+	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<div>
 		<Helper class="tracking-tight">Density</Helper>
 		<ReadOnlyValue values={[density]} formatOptions={[{ unit: 'g/ml' }]} />
 	</div>
 
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
 {/snippet}
 
 {#snippet spiritDetails(
@@ -139,14 +94,7 @@
 )}
 	{@const id = ingredient.id}
 	{@const component = ingredient.item as Mixture}
-	<MassDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
 	<VolumeDetails
 		{mixtureStore}
 		ingredientId={id}
@@ -154,7 +102,6 @@
 		{component}
 		volume={component.getAlcoholVolume(mass)}
 		readonly={true}
-		class={widthClass}
 	/>
 	<VolumeDetails
 		{mixtureStore}
@@ -163,9 +110,8 @@
 		{component}
 		volume={component.getWaterVolume(mass)}
 		readonly={true}
-		class={widthClass}
 	/>
-	<div class={widthClass} data-testid="boil-detail">
+	<div data-testid="boil-detail">
 		<Helper class="tracking-tight">Boiling Pt.</Helper>
 		<ReadOnlyValue
 			values={abvToBoilTemp(component.abv)}
@@ -174,14 +120,7 @@
 		/>
 	</div>
 
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
 {/snippet}
 
 {#snippet syrupDetails(
@@ -192,38 +131,10 @@
 )}
 	{@const id = ingredient.id}
 	{@const component = ingredient.item}
-	<VolumeDetails
-		{mixtureStore}
-		ingredientId={id}
-		{component}
-		{volume}
-		readonly={true}
-		class={widthClass}
-	/>
-	<MassDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<Brix
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<VolumeDetails {mixtureStore} ingredientId={id} {component} {volume} readonly={true} />
+	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<Brix {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
 {/snippet}
 
 {#snippet acidDetails(
@@ -235,31 +146,17 @@
 	{@const id = ingredient.id}
 	{@const substance = ingredient.item}
 	{@const density = substance.pureDensity}
-	<VolumeDetails
-		{mixtureStore}
-		ingredientId={id}
-		component={substance}
-		{volume}
-		readonly={true}
-		class={widthClass}
-	/>
-	<div class={['mx-1', widthClass]}>
+	<VolumeDetails {mixtureStore} ingredientId={id} component={substance} {volume} readonly={true} />
+	<div>
 		<Helper class="tracking-tight">𝗉𝘒<sub>𝖺</sub></Helper>
 		<ReadOnlyValue values={substance.pKa ?? [NaN]} formatOptions={[{ unit: 'pH' }]} />
 	</div>
-	<div class={['mx-1', widthClass]}>
+	<div>
 		<Helper class="tracking-tight">Density</Helper>
 		<ReadOnlyValue values={[density]} formatOptions={[{ unit: 'g/ml' }]} />
 	</div>
 
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={substance}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={substance} {mass} readonly={true} />
 {/snippet}
 
 {#snippet saltDetails(
@@ -271,69 +168,26 @@
 	{@const id = ingredient.id}
 	{@const substance = ingredient.item}
 	{@const density = substance.pureDensity}
-	{@const basis = substance.pKa.length ? 'basis-1/4' : 'basis-1/3'}
-	<VolumeDetails
-		{mixtureStore}
-		ingredientId={id}
-		component={substance}
-		{volume}
-		readonly={true}
-		class={basis}
-	/>
+	<VolumeDetails {mixtureStore} ingredientId={id} component={substance} {volume} readonly={true} />
 	{#if substance.pKa.length}
-		<div class="mx-1 {basis}">
+		<div>
 			<Helper class="tracking-tight">𝗉𝘒<sub>𝖺</sub></Helper>
 			<ReadOnlyValue values={substance.pKa} formatOptions={[{ unit: 'pH' }]} />
 		</div>
 	{/if}
-	<div class="mx-1 {basis}">
+	<div>
 		<Helper class="tracking-tight">Density</Helper>
 		<ReadOnlyValue values={[density]} formatOptions={[{ unit: 'g/ml' }]} />
 	</div>
 
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={substance}
-		{mass}
-		readonly={true}
-		class={basis}
-	/>
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={substance} {mass} readonly={true} />
 {/snippet}
 
 {#snippet citrusDetails(mixtureStore: MixtureStore, ingredient: InMemoryMixture, mass: number)}
 	{@const id = ingredient.id}
 	{@const component = ingredient.item}
-	<MassDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<PhDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<Brix
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={component}
-		{mass}
-		readonly={true}
-		class={widthClass}
-	/>
+	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<PhDetails {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<Brix {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={component} {mass} readonly={true} />
 {/snippet}

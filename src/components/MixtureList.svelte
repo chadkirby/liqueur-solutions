@@ -1,22 +1,22 @@
 <script lang="ts">
-	import Button from './ui-primitives/Button.svelte';
-	import Helper from './ui-primitives/Helper.svelte';
 	import { StarOutline, StarSolid } from 'flowbite-svelte-icons';
 	import debounce from 'lodash.debounce';
 
 	import type { ChangeEventHandler } from 'svelte/elements';
 	import MixtureAccordion from './MixtureAccordion.svelte';
-	import TextInput from './ui-primitives/TextInput.svelte';
 	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 
 	import AuthButtons from './AuthButtons.svelte';
+	import TotalsBar from './TotalsBar.svelte';
 	import { persistenceContext } from '#lib/persistence.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;
+		/** Whether the choice of ingredients to add is open */
+		isAdding: boolean;
 	}
 
-	let { mixtureStore }: Props = $props();
+	let { mixtureStore, isAdding = $bindable() }: Props = $props();
 
 	let storeId = $derived(mixtureStore.storeId);
 
@@ -37,33 +37,35 @@
 	}
 </script>
 
-<main class="flex flex-col gap-x-2 gap-y-2 mt-4 mb-20" data-testid="mixture-list">
-	<section class="flex flex-row items-center gap-x-2 mb-2">
-		<Button
-			onclick={handleStar}
-			aria-label={isStarred ? 'Saved' : 'Not saved'}
-			tooltip={isStarred ? 'This mixture is saved' : 'This mixture is not saved'}
-		>
-			{#if isStarred}
-				<StarSolid id="saved-star" />
-			{:else}
-				<StarOutline id="unsaved-star" />
-			{/if}
-		</Button>
-		<div class="w-full relative">
-			<Helper class="absolute left-0 -top-[67%] ">Mixture name</Helper>
-			<TextInput
+<main class="pb-20" data-testid="mixture-list">
+	<header class="sticky top-0 z-20">
+		<section class="flex items-center gap-x-2 bg-white px-2.5 py-1.5">
+			<input
+				aria-label="Mixture name"
 				value={mixtureStore.name}
 				oninput={handleTitleInput()}
 				placeholder="Name your mixture"
-				class="text-l font-bold leading-normal"
+				autocomplete="off"
+				class="h-8 min-w-0 flex-1 truncate rounded-md px-1 -ml-1 text-[17px] font-bold text-primary-900 outline-hidden hover:bg-primary-50 focus:ring-2 focus:ring-blue-200"
 			/>
-		</div>
+			<button
+				type="button"
+				onclick={handleStar}
+				aria-pressed={isStarred}
+				class="flex h-8 shrink-0 items-center gap-1 rounded-full border border-primary-300 bg-white px-3 text-[13px] text-primary-800"
+			>
+				{#if isStarred}
+					<StarSolid size="sm" id="saved-star" /> Saved
+				{:else}
+					<StarOutline size="sm" id="unsaved-star" /> Save
+				{/if}
+			</button>
+			<AuthButtons />
+		</section>
+		<TotalsBar {mixtureStore} mixture={mixtureStore.mixture} />
+	</header>
 
-		<AuthButtons />
-	</section>
-
-	<MixtureAccordion {mixtureStore} id={mixtureStore.mixture.id} name={mixtureStore.name} />
+	<MixtureAccordion {mixtureStore} id={mixtureStore.mixture.id} bind:isAdding />
 </main>
 
 <style>
