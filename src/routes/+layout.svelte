@@ -66,12 +66,11 @@
 						.catch(report('Failed to start syncing'));
 				} else {
 					persistenceContext.stopSync();
+					removeTempFiles();
 				}
 			});
 		};
 		loadClerk().catch(report('Failed to load Clerk'));
-
-		removeTempFiles();
 
 		// Clean up when this layout is unmounted
 		return () => {

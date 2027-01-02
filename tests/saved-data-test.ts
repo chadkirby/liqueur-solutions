@@ -119,27 +119,8 @@ const mixtures = [
 	{ ...mixture, id: 'new-temp', name: 'Recent', updated: '2027-03-01T12:00:00.000Z' },
 ];
 
-test('unstarred mixtures are deleted after 30 days, unless one is open', async ({ page }) => {
-	await saveInBrowser(page, {
-		...savedData,
-		'signaldb-mixtures': mixtures,
-		'signaldb-ingredient-db-old-temp': [{ id: '5ZQPsj5T' }],
-	});
-	await page.clock.setFixedTime(NOW);
-	await page.goto(`/${mixture.id}/edit`);
-	await expect.poll(() => savedNames(page)).toEqual(['Recent', 'Saved long ago', 'Starred']);
-	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Saved long ago');
-	const ingredientDatabases = () =>
-		page.evaluate(async () =>
-			(await indexedDB.databases())
-				.map(({ name }) => name)
-				.filter((name) => /ingredient/.test(name!)),
-		);
-	await expect.poll(ingredientDatabases).toEqual([`signaldb-ingredient-db-${mixture.id}`]);
-});
-
-/** Answer Clerk's requests as it would for someone who is signed in. */
-async function signIn(page: Page) {
+/** Answer Clerk's requests, slowly, as it would for someone who is signed in or not. */
+async function stubClerk(page: Page, { signedIn }: { signedIn: boolean }) {
 	const now = Date.parse(NOW);
 	const encode = (data: object) => Buffer.from(JSON.stringify(data)).toString('base64url');
 	const iat = Math.floor(now / 1000);
@@ -160,8 +141,8 @@ async function signIn(page: Page) {
 	const client = {
 		object: 'client',
 		id: 'client_1',
-		sessions: [session],
-		last_active_session_id: session.id,
+		sessions: signedIn ? [session] : [],
+		last_active_session_id: signedIn ? session.id : null,
 	};
 	const environment = {
 		object: 'environment',
@@ -169,7 +150,8 @@ async function signIn(page: Page) {
 		display_config: { instance_environment_type: 'development' },
 		user_settings: { attributes: {}, social: {}, sign_in: {}, sign_up: {}, actions: {} },
 	};
-	await page.route(/\/\/[^/]*clerk\.[^/]*\/v1\//, (route) => {
+	await page.route(/\/\/[^/]*clerk\.[^/]*\/v1\//, async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 200));
 		const path = new URL(route.request().url()).pathname;
 		let json: object = { response: client, client: null };
 		if (path.endsWith('/environment')) json = environment;
@@ -185,9 +167,29 @@ async function signIn(page: Page) {
 	});
 }
 
+test('unstarred mixtures are deleted after 30 days, unless one is open', async ({ page }) => {
+	await saveInBrowser(page, {
+		...savedData,
+		'signaldb-mixtures': mixtures,
+		'signaldb-ingredient-db-old-temp': [{ id: '5ZQPsj5T' }],
+	});
+	await stubClerk(page, { signedIn: false });
+	await page.clock.setFixedTime(NOW);
+	await page.goto(`/${mixture.id}/edit`);
+	await expect.poll(() => savedNames(page)).toEqual(['Recent', 'Saved long ago', 'Starred']);
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Saved long ago');
+	const ingredientDatabases = () =>
+		page.evaluate(async () =>
+			(await indexedDB.databases())
+				.map(({ name }) => name)
+				.filter((name) => /ingredient/.test(name!)),
+		);
+	await expect.poll(ingredientDatabases).toEqual([`signaldb-ingredient-db-${mixture.id}`]);
+});
+
 test('a star added on another device counts before the first sync', async ({ page }) => {
 	await saveInBrowser(page, { ...savedData, 'signaldb-mixtures': mixtures });
-	await signIn(page);
+	await stubClerk(page, { signedIn: true });
 	const deleted: string[] = [];
 	await page.route('**/api/**', (route) => {
 		const path = new URL(route.request().url()).pathname;
@@ -211,9 +213,10 @@ test('mixtures of someone who has signed in are kept until the next sync', async
 			{ id: 'snapshot', collectionName: 'mixtures', time: 1, items: mixtures } as { id: string },
 		],
 	});
+	await stubClerk(page, { signedIn: false });
 	await page.clock.setFixedTime(NOW);
 	await page.goto(`/${mixture.id}/edit`);
 	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Saved long ago');
-	await page.waitForTimeout(1000);
+	await page.waitForTimeout(2000); // Long enough for Clerk to load and the cleanup to run
 	expect(await savedNames(page)).toHaveLength(mixtures.length);
 });
