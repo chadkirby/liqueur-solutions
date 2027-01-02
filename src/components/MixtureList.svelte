@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { accordionitem, Tooltip } from 'svelte-5-ui-lib';
 	import Button from './ui-primitives/Button.svelte';
 	import Helper from './ui-primitives/Helper.svelte';
 	import { StarOutline, StarSolid } from 'flowbite-svelte-icons';
@@ -21,14 +20,6 @@
 
 	let storeId = $derived(mixtureStore.storeId);
 
-	// hack to remove accordion focus ring
-	accordionitem.slots.active = accordionitem.slots.active.replace(/\S*focus:ring\S+/g, '');
-	// hack to adjust accordion item padding
-	accordionitem.variants.flush.false = {
-		button: 'p-2 border-s border-e group-first:border-t',
-		content: 'p-2 border-s border-e',
-	};
-
 	const handleTitleInput = () =>
 		debounce<ChangeEventHandler<HTMLInputElement>>((event) => {
 			const newName = (event.target as HTMLInputElement).value;
@@ -48,16 +39,14 @@
 
 <main class="flex flex-col gap-x-2 gap-y-2 mt-4 mb-20" data-testid="mixture-list">
 	<section class="flex flex-row items-center gap-x-2 mb-2">
-		<Button onclick={handleStar}>
+		<Button
+			onclick={handleStar}
+			aria-label={isStarred ? 'Saved' : 'Not saved'}
+			tooltip={isStarred ? 'This mixture is saved' : 'This mixture is not saved'}
+		>
 			{#if isStarred}
-				<Tooltip color="default" offset={6} triggeredBy="#saved-star">
-					This mixture is saved
-				</Tooltip>
 				<StarSolid id="saved-star" />
 			{:else}
-				<Tooltip color="default" offset={6} triggeredBy="#unsaved-star">
-					This mixture is not saved
-				</Tooltip>
 				<StarOutline id="unsaved-star" />
 			{/if}
 		</Button>

@@ -11,7 +11,6 @@
 		decrement: () => number;
 		format: (n: number) => string;
 		minMax?: { min: number; max: number };
-		divId?: string;
 		unitSuffix?: string;
 		class?: string;
 	}
@@ -24,7 +23,6 @@
 		format,
 		minMax = { min: 0, max: Infinity },
 		unitSuffix = '',
-		divId,
 		class: classProp,
 	}: Props = $props();
 
@@ -194,10 +192,7 @@
 	}
 </script>
 
-<div
-	id={divId}
-	class="relative flex items-center whitespace-nowrap font-mono leading-[18px] {classProp}"
->
+<div class="relative flex items-center whitespace-nowrap font-mono leading-[18px] {classProp}">
 	<input
 		bind:this={input}
 		use:touchHandler

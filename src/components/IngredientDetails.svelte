@@ -46,7 +46,7 @@
 		return [degF, degC];
 	}
 
-	const widthClass = 'flex-auto min-w-16 max-w-30';
+	const widthClass = 'flex-auto min-w-16';
 </script>
 
 {#snippet sweetenerDetails(

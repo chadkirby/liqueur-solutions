@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { CircleMinusSolid } from 'flowbite-svelte-icons';
-	import { Tooltip } from 'svelte-5-ui-lib';
+	import Tooltip from './ui-primitives/Tooltip.svelte';
 
 	interface Props {
 		componentId: string;
@@ -20,14 +20,16 @@
 	}
 </script>
 
-<Tooltip color="default" offset={6} triggeredBy={`#componentId-${componentId}-remove`}>
-	Remove {name}
+<Tooltip text={`Remove ${name}`} onclick={removeComponent}>
+	{#snippet trigger(props)}
+		<button
+			{...props}
+			type="button"
+			class="h-4"
+			aria-label={`Remove ${name}`}
+			data-testid="remove-button"
+		>
+			<CircleMinusSolid size="sm" />
+		</button>
+	{/snippet}
 </Tooltip>
-<button
-	class="h-4"
-	id={`componentId-${componentId}-remove`}
-	onclick={removeComponent}
-	data-testid="remove-button"
->
-	<CircleMinusSolid size="sm" />
-</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Tooltip } from 'bits-ui';
 	import { onMount, type Snippet } from 'svelte';
 	import { Clerk } from '@clerk/clerk-js';
 	import { page } from '$app/state';
@@ -82,4 +83,6 @@
 	});
 </script>
 
-{@render children?.()}
+<Tooltip.Provider delayDuration={0}>
+	{@render children?.()}
+</Tooltip.Provider>

@@ -1,18 +1,19 @@
 <script lang="ts">
-	import { Drawer, Drawerhead, Fileupload, Tooltip } from 'svelte-5-ui-lib';
+	import { Dialog } from 'bits-ui';
+	import { sineIn } from 'svelte/easing';
+	import { fly } from 'svelte/transition';
 	import {
 		CloseCircleSolid,
-		ListOutline,
 		ArrowRightOutline,
 		ArrowUpRightFromSquareOutline,
 		StarSolid,
 		StarOutline,
 	} from 'flowbite-svelte-icons';
-	import Portal from 'svelte-portal';
 	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
 	import { isStorageId, toStorageId, type StorageId } from '#lib/storage-id.js';
 	import { openFile, openFileInNewTab } from '#lib/open-file.js';
 	import { type MixtureStore } from '#lib/mixture-store.svelte.js';
+	import CloseIcon from '../ui-primitives/CloseIcon.svelte';
 	import Button from '../ui-primitives/Button.svelte';
 	import { getIngredientHash, type UnifiedSerializationDataV2 } from '#lib/data-format.js';
 	import Helper from '../ui-primitives/Helper.svelte';
@@ -43,7 +44,13 @@
 	]);
 
 	let drawerStatus = $derived(filesDrawer.isOpen);
-	const closeDrawer = () => filesDrawer.close();
+
+	let dialogElement: HTMLElement | null = $state(null);
+	// Focus the dialog itself, or its first button would look highlighted when it opens
+	function focusDialog(event: Event) {
+		event.preventDefault();
+		dialogElement?.focus();
+	}
 
 	async function removeItem(key: string) {
 		const id = toStorageId(key);
@@ -63,9 +70,6 @@
 			};
 			const handleKeyUp = (e: KeyboardEvent) => {
 				modifierKey = e.shiftKey || e.metaKey;
-				if (e.key === 'Escape') {
-					filesDrawer.close();
-				}
 			};
 
 			window.addEventListener('keydown', handleKeyDown);
@@ -176,122 +180,127 @@
 	});
 </script>
 
-<ListOutline class="text-white" onclick={filesDrawer.toggle} />
-
-<Portal target="body">
-	<Drawer {drawerStatus} {closeDrawer} backdrop={true} class="flex flex-col h-full p-0">
-		<div
-			class="sticky top-0 bg-white border-primary-200 dark:bg-primary-700 dark:border-primary-600 border-b z-10"
+{#snippet header()}
+	<div class="sticky top-0 z-10 flex items-center border-b border-primary-200 bg-white">
+		<section class="flex flex-col items-center">
+			<Dialog.Title
+				level={2}
+				class="inline-flex items-center p-4 text-lg font-semibold text-primary-500"
+			>
+				Saved Mixtures
+			</Dialog.Title>
+			<!-- show all files or only starred files checkbox -->
+			<div class="flex flex-row items-center mb-1 ml-4">
+				<input type="checkbox" bind:checked={showTempFiles} class="mr-2" id="show-temp-files" />
+				<label for="show-temp-files" class="text-sm text-primary-500 cursor-pointer">
+					Show temp files
+				</label>
+			</div>
+		</section>
+		<Dialog.Close
+			aria-label="Close drawer"
+			class="ms-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-900"
 		>
-			<Drawerhead onclick={closeDrawer}>
-				<section class="flex flex-col items-center">
-					<h5
-						id="drawer-label"
-						class="inline-flex items-center p-4 text-lg font-semibold text-primary-500 dark:text-primary-400"
-					>
-						Saved Mixtures
-					</h5>
-					<!-- show all files or only starred files checkbox -->
-					<div class="flex flex-row items-center mb-1 ml-4">
-						<input type="checkbox" bind:checked={showTempFiles} class="mr-2" id="show-temp-files" />
-						<label
-							for="show-temp-files"
-							class="text-sm text-primary-500 dark:text-primary-400 cursor-pointer"
-						>
-							Show temp files
-						</label>
-					</div>
-				</section>
-			</Drawerhead>
-		</div>
+			<CloseIcon />
+		</Dialog.Close>
+	</div>
+{/snippet}
 
-		<div class="flex-1 overflow-y-auto px-4 mt-2">
-			{#each files as { name, id, desc, updated, starred } (id)}
-				{@const lastAccess = new Date(updated).toLocaleDateString(navigator.language, {
-					year: '2-digit',
-					month: 'numeric',
-					day: 'numeric',
-					hour: 'numeric',
-					minute: '2-digit',
-					hour12: true,
-				})}
-				{@const isCurrent = id === mixtureStore?.storeId}
-				<div class="flex flex-col pb-1 border-b-secondary-200 dark:border-b-primary-600 border-b-2">
-					<div class="flex flex-col items-start mb-1 w-full text-sm">
-						<div class="flex flex-row items-center w-full">
-							<Button onclick={() => persistenceContext.toggleStar(id)}>
-								{#if starred}
-									<StarSolid size="xs" />
-								{:else}
-									<StarOutline size="xs" />
-								{/if}
-							</Button>
-							<span class="text-primary-800 dark:text-primary-400 font-medium ml-2">{name}</span>
-							<span class="text-primary-600 dark:text-primary-600 text-xs ml-auto">
-								({lastAccess})
-							</span>
-						</div>
-						<span class="text-xs text-primary-800 dark:text-primary-400">{desc}</span>
-					</div>
-					<div class="flex flex-row justify-around">
-						<Tooltip
-							color="default"
-							offset={6}
-							position="bottom"
-							triggeredBy={`#${domIdFor('remove', id)}`}
-						>
-							Delete {name}
-						</Tooltip>
-						<Tooltip color="default" offset={6} triggeredBy={`#${domIdFor('open', id)}`}>
-							Open {name}
-							{#if modifierKey}in new tab{/if}
-						</Tooltip>
-						<Tooltip color="default" offset={6} triggeredBy={`#${domIdFor('add', id)}`}>
-							Add {name} into current mixture
-						</Tooltip>
-
-						<Button
-							id={domIdFor('remove', id)}
-							onclick={() => removeItem(id)}
-							disabled={isCurrent}
-							class="px-1.5 text-primary-600 dark:text-primary-400"
-						>
-							<CloseCircleSolid size="sm" />
-							Delete
-						</Button>
-
-						<Button
-							id={domIdFor('open', id)}
-							onclick={goToFile(id)}
-							disabled={isCurrent}
-							class="px-1.5 text-primary-600 dark:text-primary-400"
-						>
-							Open
-							<ArrowUpRightFromSquareOutline size="sm" />
-						</Button>
-
-						<Button
-							id={domIdFor('add', id)}
-							onclick={addToMixture(id, name)}
-							disabled={isCurrent}
-							class="px-1.5 text-primary-600 dark:text-primary-400"
-						>
-							Add
-							<ArrowRightOutline size="md" />
-						</Button>
-					</div>
+{#snippet fileList()}
+	{#each files as { name, id, desc, updated, starred } (id)}
+		{@const lastAccess = new Date(updated).toLocaleDateString(navigator.language, {
+			year: '2-digit',
+			month: 'numeric',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit',
+			hour12: true,
+		})}
+		{@const isCurrent = id === mixtureStore?.storeId}
+		<div class="flex flex-col pb-1 border-b-secondary-200 border-b-2">
+			<div class="flex flex-col items-start mb-1 w-full text-sm">
+				<div class="flex flex-row items-center w-full">
+					<Button onclick={() => persistenceContext.toggleStar(id)}>
+						{#if starred}
+							<StarSolid size="xs" />
+						{:else}
+							<StarOutline size="xs" />
+						{/if}
+					</Button>
+					<span class="text-primary-800 font-medium ml-2">{name}</span>
+					<span class="text-primary-600 text-xs ml-auto">({lastAccess})</span>
 				</div>
-			{/each}
-			<!-- export-all button -->
-			<div class="flex flex-col justify-center mt-4 gap-4">
-				<Button class="px-2 py-1 text-primary-600 dark:text-primary-400" onclick={handleExport}>
-					Export All
+				<span class="text-xs text-primary-800">{desc}</span>
+			</div>
+			<div class="flex flex-row justify-around">
+				<Button
+					id={domIdFor('remove', id)}
+					tooltip={`Delete ${name}`}
+					tooltipSide="bottom"
+					onclick={() => removeItem(id)}
+					disabled={isCurrent}
+					class="px-1.5 text-primary-600"
+				>
+					<CloseCircleSolid size="sm" />
+					Delete
 				</Button>
-				<section>
-					<Helper>Import</Helper>
-					<Fileupload bind:files={importFiles} />
-				</section>
+
+				<Button
+					id={domIdFor('open', id)}
+					tooltip={`Open ${name}${modifierKey ? ' in new tab' : ''}`}
+					onclick={goToFile(id)}
+					disabled={isCurrent}
+					class="px-1.5 text-primary-600"
+				>
+					Open
+					<ArrowUpRightFromSquareOutline size="sm" />
+				</Button>
+
+				<Button
+					id={domIdFor('add', id)}
+					tooltip={`Add ${name} into current mixture`}
+					onclick={addToMixture(id, name)}
+					disabled={isCurrent}
+					class="px-1.5 text-primary-600"
+				>
+					Add
+					<ArrowRightOutline size="md" />
+				</Button>
 			</div>
 		</div>
-	</Drawer>
-</Portal>
+	{/each}
+	<!-- export-all button -->
+	<div class="flex flex-col justify-center mt-4 gap-4">
+		<Button class="px-2 py-1 text-primary-600" onclick={handleExport}>Export All</Button>
+		<section>
+			<Helper>Import</Helper>
+			<input
+				type="file"
+				bind:files={importFiles}
+				class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:mr-1 file:cursor-pointer file:border file:border-solid file:border-gray-500 file:bg-[#efefef] file:px-1.5 file:py-0.5"
+			/>
+		</section>
+	</div>
+{/snippet}
+
+<Dialog.Root bind:open={filesDrawer.isOpen}>
+	<Dialog.Portal>
+		<Dialog.Overlay class="fixed inset-0 z-50" />
+		<Dialog.Content forceMount bind:ref={dialogElement} onOpenAutoFocus={focusDialog}>
+			{#snippet child({ props, open })}
+				{#if open}
+					<div
+						{...props}
+						transition:fly={{ x: -320, duration: 200, easing: sineIn }}
+						class="fixed inset-y-0 left-0 z-50 flex h-full w-80 flex-col overflow-y-auto bg-white outline-hidden"
+					>
+						{@render header()}
+						<div class="flex-1 overflow-y-auto px-4 mt-2">
+							{@render fileList()}
+						</div>
+					</div>
+				{/if}
+			{/snippet}
+		</Dialog.Content>
+	</Dialog.Portal>
+</Dialog.Root>

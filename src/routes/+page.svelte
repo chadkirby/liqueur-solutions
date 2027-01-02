@@ -8,7 +8,7 @@
 	}
 </script>
 
-<header class="fixed top-0 left-0 w-full bg-white/90 shadow z-30 backdrop-blur">
+<header class="fixed top-0 left-0 w-full bg-white/90 shadow-sm z-30 backdrop-blur-sm">
 	<div class="max-w-5xl mx-auto flex justify-between items-center gap-3 py-3 px-6">
 		<h1 class="text-xl font-semibold text-gray-800 tracking-tight">Liqueur Solutions</h1>
 		<div class="flex gap-3">
@@ -24,7 +24,7 @@
 </header>
 
 <section
-	class="landing-page flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-white to-slate-100"
+	class="landing-page flex flex-col items-center justify-center min-h-screen bg-linear-to-b from-white to-slate-100"
 >
 	<div class="relative w-full max-w-3xl mx-auto pt-24 px-6">
 		<div class="text-center p-10 rounded-xl shadow-xl bg-white/90 backdrop-blur-lg">

@@ -3,6 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 const standardMixture =
 	'/Test%20Mixture?gz=H4sIAFnxWGcAA43QTW6DMBAF4Lt4HUUG%2F3OO7qos3OCqVrGN8BgCEXevqeomEpGS1Ugzb77FuyKYe4Ma5OwF0mDQAZ2D64M3HiJq3q%2FIa7fd88G2ec7LRbkQhbMir1oNGjUvIwa%2BtA9dsUZIc4Io6fy5t27ZMXRpe6f4iLGQnNRSEVoruq6Hf3rSYIYC24Vg8w1y0Xu3BIvK1FGpuiJcVJgzgXlmT%2FdyQf04MMJwz1v5XK0wfmRACHzqqJV0T8TJGDD%2Bl4np4%2B1vm85DiFulTsdcJsvuaf0BprabO7cBAAA%3D';
 
+function spiritRow(page: Page) {
+	return page.getByTestId('mixture-ingredient-accordion-header').filter({ hasText: 'Spirit' });
+}
+
 test('index page has landing content', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByAltText('App Logo')).toBeVisible();
@@ -38,19 +42,15 @@ test('mixture page has expected totals', async ({ page }) => {
 test('can edit spirit volume directly', async ({ page }) => {
 	await page.goto(standardMixture);
 
-	await page.getByRole('button', { name: 'Spirit' }).click();
-	await page.getByRole('button', { name: 'Spirit' }).getByRole('textbox').first().click();
-	await expect(
-		page.getByRole('button', { name: 'Spirit' }).getByRole('textbox').first(),
-	).toHaveValue('96.8');
+	await page.getByRole('button', { name: 'Details of Spirit' }).click();
+	await spiritRow(page).getByRole('textbox').first().click();
+	await expect(spiritRow(page).getByRole('textbox').first()).toHaveValue('96.8');
 	// wait for the input to be focused
 	await page.waitForTimeout(10);
 	await page.keyboard.type('200');
 	await page.keyboard.press('Enter');
 	// spirit volume should be updated
-	await expect(
-		page.getByRole('button', { name: 'Spirit' }).getByRole('textbox').first(),
-	).toHaveValue('200');
+	await expect(spiritRow(page).getByRole('textbox').first()).toHaveValue('200');
 	await expectTotals(page, {
 		volume: '332',
 		abv: '24.9',
@@ -63,8 +63,8 @@ test('can edit spirit volume directly', async ({ page }) => {
 test('can edit spirit volume with arrows', async ({ page }) => {
 	await page.goto(standardMixture);
 
-	await page.getByRole('button', { name: 'Spirit' }).click();
-	await page.getByRole('button', { name: 'Spirit' }).getByRole('textbox').first().click();
+	await page.getByRole('button', { name: 'Details of Spirit' }).click();
+	await spiritRow(page).getByRole('textbox').first().click();
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('ArrowUp');
@@ -158,12 +158,12 @@ test('can add all available ingredients', async ({ page }) => {
 	}
 
 	// make sure we can show details on all items
-	const headers = await page.getByTestId('mixture-ingredient-accordion-header-header').all();
+	await page.getByRole('button', { name: 'Add/Remove' }).click();
+	const headers = await page.getByRole('button', { name: /^Details of (?!Totals)/ }).all();
+	expect(headers).toHaveLength(adders.length);
 	for (const [i, header] of headers.entries()) {
 		await header.click();
-		await expect(
-			await page.getByTestId('mixture-ingredient-accordion-header-details').count(),
-		).toBe(i + 1);
+		await expect(page.getByTestId('mixture-ingredient-accordion-details')).toHaveCount(i + 1);
 	}
 });
 
@@ -176,11 +176,8 @@ test('can open a copy of a mixture and edits are isolated', async ({ page }) => 
 	// Get initial storeId from URL and spirit volume
 	const initialUrl = page.url();
 	const initialStoreId = initialUrl.split('/').at(-2)!;
-	await page.getByRole('button', { name: 'Spirit' }).click();
-	const spiritVolumeInput = page
-		.getByRole('button', { name: 'Spirit' })
-		.getByRole('textbox')
-		.first();
+	await page.getByRole('button', { name: 'Details of Spirit' }).click();
+	const spiritVolumeInput = spiritRow(page).getByRole('textbox').first();
 	const initialSpiritVolume = await spiritVolumeInput.inputValue();
 
 	// Click the "Open a copy" button

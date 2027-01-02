@@ -10,7 +10,7 @@
 	import AcidDropdown from './displays/AcidDropdown.svelte';
 	import SaltDropdown from './displays/SaltDropdown.svelte';
 	import type { MixtureStore } from '#lib/mixture-store.svelte.js';
-	import { Tooltip } from 'svelte-5-ui-lib';
+	import Tooltip from './ui-primitives/Tooltip.svelte';
 	import VolumeSpinner from './displays/VolumeSpinner.svelte';
 	import AbvSpinner from './displays/AbvSpinner.svelte';
 	import MassSpinner from './displays/MassSpinner.svelte';
@@ -29,7 +29,7 @@
 	const numericBase = 'w-24 shrink-0'; // Fixed width for number + unit
 
 	// For secondary inputs (dropdowns, ABV, etc)
-	const secondaryInputBase = 'w-18 shrink-0'; // Fixed width for consistency
+	const secondaryInputBase = 'shrink-0';
 </script>
 
 {#snippet nameInput(mixtureStore: MixtureStore, ingredient: InMemoryIngredient)}
@@ -76,19 +76,16 @@
 	volume: number,
 	brix: number,
 )}
-	<Tooltip color="default" offset={6} triggeredBy={`#edit-brix-${ingredient.id}`}>
-		Sweetness
-	</Tooltip>
-
 	<VolumeSpinner {mixtureStore} class={numericBase} {volume} ingredientId={ingredient.id} />
 
-	<BrixSpinner
-		{mixtureStore}
-		divId={`edit-brix-${ingredient.id}`}
-		class={numericBase}
-		{brix}
-		ingredientId={ingredient.id}
-	/>
+	<Tooltip text="Sweetness">
+		{#snippet trigger(props)}
+			<!-- The field inside takes the focus, not this wrapper -->
+			<div {...props} tabindex={undefined} class={numericBase}>
+				<BrixSpinner {mixtureStore} {brix} ingredientId={ingredient.id} />
+			</div>
+		{/snippet}
+	</Tooltip>
 
 	<SweetenerDropdown
 		{mixtureStore}
@@ -106,17 +103,16 @@
 	volume: number,
 	abv: number,
 )}
-	<Tooltip color="default" offset={6} triggeredBy={`#edit-abv-${ingredient.id}`}>ABV</Tooltip>
-
 	<VolumeSpinner {mixtureStore} class={numericBase} {volume} ingredientId={ingredient.id} />
 
-	<AbvSpinner
-		{mixtureStore}
-		divId={`edit-abv-${ingredient.id}`}
-		class={numericBase}
-		{abv}
-		ingredientId={ingredient.id}
-	/>
+	<Tooltip text="ABV">
+		{#snippet trigger(props)}
+			<!-- The field inside takes the focus, not this wrapper -->
+			<div {...props} tabindex={undefined} class={numericBase}>
+				<AbvSpinner {mixtureStore} {abv} ingredientId={ingredient.id} />
+			</div>
+		{/snippet}
+	</Tooltip>
 	{@render nameInput(mixtureStore, ingredient)}
 {/snippet}
 

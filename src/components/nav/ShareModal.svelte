@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { Button, Modal, Toast } from 'svelte-5-ui-lib';
-	import Portal from 'svelte-portal';
+	import { Dialog } from 'bits-ui';
+	import { fade, fly } from 'svelte/transition';
 	import QRCode from '@castlenine/svelte-qrcode';
 	import { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { shareModal } from '#lib/share-modal-store.svelte.ts';
 	import { serializeToUrl } from '#lib/url-serialization.js';
+
+	import CloseIcon from '../ui-primitives/CloseIcon.svelte';
 
 	interface Props {
 		mixtureStore: MixtureStore;
@@ -12,8 +14,18 @@
 
 	let { mixtureStore }: Props = $props();
 
+	let dialogElement: HTMLElement | null = $state(null);
+	// Focus the dialog itself, or its first button would look highlighted when it opens
+	function focusDialog(event: Event) {
+		event.preventDefault();
+		dialogElement?.focus();
+	}
+
 	let downloadUrl = $state('');
 	let toastStatus = $state(false);
+
+	const btnClass =
+		'inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white p-1 text-center text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-hidden focus:ring-4 focus:ring-gray-200';
 
 	const copyUrlToClipboard = async () => {
 		const url = serializeToUrl(mixtureStore.name, mixtureStore.mixture).toString();
@@ -27,22 +39,6 @@
 			console.error('Failed to copy URL to clipboard', error);
 		}
 	};
-
-	// close the modal on escape
-	const handleKeyDown = (event: KeyboardEvent) => {
-		if (event.key === 'Escape') {
-			shareModal.close();
-		}
-	};
-
-	$effect(() => {
-		if (shareModal.isOpen) {
-			window.addEventListener('keydown', handleKeyDown);
-			return () => {
-				window.removeEventListener('keydown', handleKeyDown);
-			};
-		}
-	});
 
 	const handleDownloadUrlGenerated = (url = '') => {
 		downloadUrl = url;
@@ -94,38 +90,74 @@
 	};
 </script>
 
-<Portal target="body">
-	<Modal
-		size="sm"
-		modalStatus={shareModal.isOpen}
-		closeModal={shareModal.close}
-		data-testid="share-modal"
-	>
-		<div id="qr-code" class="flex flex-col content-center items-center gap-2">
-			<QRCode
-				data={serializeToUrl(mixtureStore.name, mixtureStore.mixture).toString()}
-				size={256}
-				downloadUrlFileFormat="png"
-				dispatchDownloadUrl
-				on:downloadUrlGenerated={(event) => handleDownloadUrlGenerated(event.detail.url)}
-			/>
-			<Toast bind:toastStatus position="top-left">Copied to clipboard</Toast>
-
-			<div class="flex flex-row justify-center gap-2">
-				<Button outline color="light" class="p-1" onclick={copyUrlToClipboard}>Copy URL</Button>
-				<Button outline color="light" class="p-1" onclick={copyImage}>Copy QR Code</Button>
-				{#if downloadUrl}
-					<Button
-						outline
-						color="light"
-						class="p-1"
-						href={downloadUrl}
-						download={(mixtureStore.name || 'my-mixture') + '.png'}
-					>
-						Download QR Code
-					</Button>
-				{/if}
+{#snippet content()}
+	<div id="qr-code" class="flex flex-col content-center items-center gap-2">
+		<QRCode
+			data={serializeToUrl(mixtureStore.name, mixtureStore.mixture).toString()}
+			size={256}
+			downloadUrlFileFormat="png"
+			dispatchDownloadUrl
+			on:downloadUrlGenerated={(event) => handleDownloadUrlGenerated(event.detail.url)}
+		/>
+		{#if toastStatus}
+			<div
+				role="status"
+				transition:fly
+				class="absolute z-10 top-5 left-5 w-full max-w-xs rounded-lg bg-white p-4 text-sm text-gray-500 shadow-sm"
+			>
+				Copied to clipboard
 			</div>
+		{/if}
+
+		<div class="flex flex-row justify-center gap-2">
+			<button type="button" class={btnClass} onclick={copyUrlToClipboard}>Copy URL</button>
+			<button type="button" class={btnClass} onclick={copyImage}>Copy QR Code</button>
+			{#if downloadUrl}
+				<a
+					class={btnClass}
+					href={downloadUrl}
+					download={(mixtureStore.name || 'my-mixture') + '.png'}
+				>
+					Download QR Code
+				</a>
+			{/if}
 		</div>
-	</Modal>
-</Portal>
+	</div>
+{/snippet}
+
+<Dialog.Root bind:open={() => shareModal.isOpen, (open) => !open && shareModal.close()}>
+	<Dialog.Portal>
+		<Dialog.Overlay forceMount>
+			{#snippet child({ props, open })}
+				{#if open}
+					<div
+						{...props}
+						class="fixed inset-0 z-50 bg-gray-900/50"
+						transition:fade={{ duration: 100 }}
+					></div>
+				{/if}
+			{/snippet}
+		</Dialog.Overlay>
+		<Dialog.Content forceMount bind:ref={dialogElement} onOpenAutoFocus={focusDialog}>
+			{#snippet child({ props, open })}
+				{#if open}
+					<div
+						{...props}
+						data-testid="share-modal"
+						transition:fade={{ duration: 100 }}
+						class="fixed inset-x-4 inset-y-0 z-50 m-auto h-fit max-h-full max-w-lg overflow-y-auto rounded-sm bg-white p-4 text-gray-800 outline-hidden md:p-5"
+					>
+						<Dialog.Title class="sr-only">Share this mixture</Dialog.Title>
+						{@render content()}
+						<Dialog.Close
+							aria-label="Close"
+							class="absolute top-3 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-200"
+						>
+							<CloseIcon />
+						</Dialog.Close>
+					</div>
+				{/if}
+			{/snippet}
+		</Dialog.Content>
+	</Dialog.Portal>
+</Dialog.Root>

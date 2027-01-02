@@ -13,7 +13,6 @@
 		volume: number;
 		mixtureStore: MixtureStore;
 		class?: string;
-		divId?: string;
 		unitSuffix?: string;
 	} = $props();
 
