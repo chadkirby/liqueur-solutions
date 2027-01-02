@@ -150,15 +150,24 @@ export const persistenceContext = {
 		const ingredientsCollection = getIngredientsCollection(id);
 		if (!ingredientsCollection) return null; // No ingredients collection for this ID
 		await persistenceContext.isReady(id);
-		const ingredients = getIngredientsCollection(id)?.find({}).fetch() || [];
+		const fetchIngredients = () => ingredientsCollection.find({}, { reactive: false }).fetch();
+		let ingredients = fetchIngredients();
+		if (!ingredients.length && isSyncing) {
+			// It was made on another device, and hasn't been opened on this one
+			await syncManager.sync(getIngredientsCollectionId(id));
+			ingredients = fetchIngredients();
+		}
 		return { mx, ingredients };
 	},
 	/**
 	 * Save a mixture whose collections may not be open yet, such as a new or imported one.
 	 */
-	async createMx(item: { id: string; name: string; mixture: Mixture; starred: boolean }) {
+	async createMx(
+		item: { id: string; name: string; mixture: Mixture; starred: boolean },
+		extras?: Partial<FileDataV2>,
+	) {
 		await persistenceContext.isReady(item.id);
-		return persistenceContext.upsertMx(item);
+		return persistenceContext.upsertMx(item, extras);
 	},
 	/**
 	 * Save a mixture that is already open. Use createMx() unless isReady(item.id) has resolved.

@@ -63,30 +63,6 @@ test('the menu of spirits sets the name, and leaves the ABV alone', async ({ pag
 	await expect(row).toContainText('Batch 12');
 });
 
-test('the buttons in the mixtures list only act when pressed', async ({ page }) => {
-	await newMixture(page);
-	const firstUrl = page.url();
-	await newMixture(page);
-	const secondUrl = page.url();
-	await page.getByRole('button', { name: 'Mixtures' }).click();
-
-	const enabled = (name: string) =>
-		page.locator('button:not([disabled])').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
-	await enabled('Delete').focus();
-	await page.keyboard.press('Tab');
-	await expect(enabled('Open')).toBeFocused();
-	await page.keyboard.press('Tab');
-	await page.keyboard.press('Tab');
-	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
-	await expect(page).toHaveURL(secondUrl);
-	// Nothing was added either
-	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
-
-	await enabled('Open').focus();
-	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(firstUrl);
-});
-
 test('undo brings back a removed ingredient, and takes away an added one', async ({ page }) => {
 	await newMixture(page);
 	const ingredients = page.getByTestId('mixture-ingredient-accordion-header');

@@ -37,8 +37,9 @@ test('can add a saved mixture while editing a mixture inside another', async ({ 
 	// The choices close, and open again for what goes in the empty mixture
 	await expect(page.getByRole('dialog', { name: 'Add an ingredient' })).toHaveCount(1);
 	await page.getByRole('button', { name: 'Saved mixture' }).click();
-	const drawer = page.getByRole('dialog', { name: 'Saved Mixtures' });
-	await drawer.locator('button:not([disabled])').filter({ hasText: 'Add' }).first().click();
+	const drawer = page.getByRole('dialog', { name: 'Add a mixture' });
+	const row = drawer.getByTestId('mixture-row').filter({ hasNotText: 'open now' });
+	await row.getByRole('button').last().click();
 
 	await expect(drawer).toBeHidden();
 	await expect(editor.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(1);
@@ -54,13 +55,6 @@ test('copying the link says so', async ({ page, context, browserName }) => {
 	await page.getByRole('button', { name: 'Copy URL' }).click();
 	await expect(page.getByRole('status')).toHaveText('Copied to clipboard');
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('?gz=');
-});
-
-test('buttons explain themselves on hover', async ({ page }) => {
-	await page.goto('/new');
-	await page.getByRole('button', { name: 'Mixtures' }).click();
-	await page.locator('button[id^=files-drawer-remove]').first().hover();
-	await expect(page.getByText(/^Delete \w+/)).toBeVisible();
 });
 
 test('opening the share dialog does not highlight a button in it', async ({ page }) => {

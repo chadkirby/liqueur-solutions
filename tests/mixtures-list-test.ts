@@ -1,0 +1,104 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Make a mixture with a name of its own, and leave it open. */
+async function newMixture(page: Page, name: string) {
+	await page.goto('/new');
+	const field = page.getByPlaceholder('Name your mixture');
+	await field.fill(name);
+	await expect(page).toHaveTitle(/Liqueur Solutions/);
+	await page.waitForTimeout(300); // The name is saved shortly after typing stops
+	return page.url();
+}
+
+const openList = (page: Page) => page.getByRole('button', { name: 'Mixtures' }).click();
+const row = (page: Page, name: string) => page.getByTestId('mixture-row').filter({ hasText: name });
+
+async function choose(page: Page, name: string, item: string) {
+	await page.getByRole('button', { name: `More for ${name}` }).click();
+	await page.getByRole('menuitem', { name: item }).click();
+}
+
+test('tapping a mixture opens it, and the keyboard only acts when pressed', async ({ page }) => {
+	const first = await newMixture(page, 'Limoncello');
+	const second = await newMixture(page, 'Falernum');
+	await openList(page);
+	await expect(row(page, 'Falernum')).toContainText('open now');
+	await expect(row(page, 'Limoncello')).toContainText('27% ABV, 11% sweet · today');
+
+	await page.getByRole('button', { name: 'Save Limoncello' }).focus();
+	for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+	await expect(page).toHaveURL(second);
+	await expect(page.getByTestId('mixture-row')).toHaveCount(2);
+
+	await row(page, 'Limoncello').getByRole('link').click();
+	await expect(page).toHaveURL(first);
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Limoncello');
+});
+
+test('saving a mixture moves it out of Recent, and search finds it', async ({ page }) => {
+	await newMixture(page, 'Limoncello');
+	await newMixture(page, 'Falernum');
+	await openList(page);
+	const saved = page.getByRole('region', { name: 'Saved' });
+	const recent = page.getByRole('region', { name: 'Recent' });
+	await expect(recent).toContainText('deleted after 30 days');
+	await expect(saved).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save Limoncello' }).click();
+	await expect(saved.getByTestId('mixture-row')).toHaveText(/Limoncello/);
+	await expect(recent.getByTestId('mixture-row')).toHaveText(/Falernum/);
+
+	const search = page.getByRole('searchbox');
+	await search.fill('LIMON');
+	await expect(page.getByTestId('mixture-row')).toHaveText(/Limoncello/);
+	await search.fill('absinthe');
+	await expect(page.getByText('Nothing matches “absinthe”.')).toBeVisible();
+});
+
+test('a deleted mixture can be brought back, star and all', async ({ page }) => {
+	const url = await newMixture(page, 'Limoncello');
+	await newMixture(page, 'Falernum');
+	await openList(page);
+	await page.getByRole('button', { name: 'Save Limoncello' }).click();
+	await choose(page, 'Limoncello', 'Delete');
+	await expect(row(page, 'Limoncello')).toHaveCount(0);
+	// The message outlasts the list
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByRole('status')).toContainText('Deleted “Limoncello”');
+	await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+	await expect(page.getByRole('status')).toHaveCount(0);
+
+	await openList(page);
+	await expect(page.getByRole('region', { name: 'Saved' }).getByTestId('mixture-row')).toHaveText(
+		/Limoncello/,
+	);
+	await page.goto(url);
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Limoncello');
+	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
+});
+
+test('a deleted mixture is gone after a reload', async ({ page }) => {
+	await newMixture(page, 'Limoncello');
+	await newMixture(page, 'Falernum');
+	await openList(page);
+	await choose(page, 'Limoncello', 'Delete');
+	await expect(page.getByRole('status')).toContainText('Deleted “Limoncello”');
+	await page.reload();
+	await openList(page);
+	await expect(page.getByTestId('mixture-row')).toHaveText(/Falernum/);
+});
+
+test('a mixture can be added to the open one, but not to itself', async ({ page }) => {
+	await newMixture(page, 'Limoncello');
+	await newMixture(page, 'Falernum');
+	await openList(page);
+	await page.getByRole('button', { name: 'More for Falernum' }).click();
+	for (const name of ['Add to current mixture', 'Delete']) {
+		await expect(page.getByRole('menuitem', { name })).toBeDisabled();
+	}
+	await page.keyboard.press('Escape');
+	await choose(page, 'Limoncello', 'Add to current mixture');
+	const rows = page.getByTestId('mixture-ingredient-accordion-header');
+	await expect(rows).toHaveCount(4);
+	await expect(rows.last()).toContainText('Limoncello');
+});

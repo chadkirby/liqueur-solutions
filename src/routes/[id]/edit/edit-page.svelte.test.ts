@@ -7,7 +7,7 @@ import { newSpirit } from '#lib/mixture-factories.js';
 import { Mixture } from '#lib/mixture.js';
 import { persistenceContext } from '#lib/persistence.js';
 import { generateStorageId } from '#lib/storage-id.js';
-import EditPage from './EditPageForTest.svelte';
+import EditPage from './+page.svelte';
 
 const { page } = vi.hoisted(() => ({ page: { params: { id: '' }, data: {} } }));
 vi.mock('$app/state', () => ({ page }));

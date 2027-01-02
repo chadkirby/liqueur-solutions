@@ -121,21 +121,21 @@ test('esc closes share modal', async ({ page }) => {
 test('can show files drawer', async ({ page }) => {
 	await page.goto(standardMixture);
 	await page.getByRole('button', { name: 'Mixtures' }).click();
-	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Mixtures', exact: true })).toBeVisible();
 	await expect(page.getByTestId('app-version')).toHaveText(
 		/^Version \w+ \d+, 20\d\d.+\([0-9a-f]{7,}\)$/,
 	);
 	// click outside the drawer to close it
 	await page.mouse.click(page.viewportSize()!.width - 100, 100);
-	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).not.toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Mixtures', exact: true })).not.toBeVisible();
 });
 
 test('can show files drawer and close with esc', async ({ page }) => {
 	await page.goto(standardMixture);
 	await page.getByRole('button', { name: 'Mixtures' }).click();
-	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Mixtures', exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).not.toBeVisible({
+	await expect(page.getByRole('heading', { name: 'Mixtures', exact: true })).not.toBeVisible({
 		timeout: 1000,
 	});
 });
@@ -187,7 +187,8 @@ test('can open a copy of a mixture and edits are isolated', async ({ page }) => 
 
 	// Click the "Open a copy" button
 	await page.getByRole('button', { name: 'Mixtures' }).click();
-	await page.locator('#open-copy-button').click();
+	await page.getByRole('button', { name: 'More for Test Mixture' }).click();
+	await page.getByRole('menuitem', { name: 'Make a copy' }).click();
 
 	// Wait for navigation/update to complete, might need a more specific wait
 	await page.waitForFunction(

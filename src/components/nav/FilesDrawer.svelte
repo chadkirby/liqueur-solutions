@@ -1,27 +1,26 @@
 <script lang="ts">
-	import { Dialog } from 'bits-ui';
+	import { Dialog, DropdownMenu } from 'bits-ui';
+	import { onDestroy } from 'svelte';
 	import { sineIn } from 'svelte/easing';
 	import { fly } from 'svelte/transition';
 	import {
-		CloseCircleSolid,
-		ArrowRightOutline,
-		ArrowUpRightFromSquareOutline,
+		DotsHorizontalOutline,
+		PlusOutline,
 		StarSolid,
 		StarOutline,
 	} from 'flowbite-svelte-icons';
 	import { version } from '$app/env';
 	import { goto } from '$app/navigation';
-	import { serializeToUrl } from '#lib/url-serialization.js';
 	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
-	import { isStorageId, toStorageId, type StorageId } from '#lib/storage-id.js';
-	import { openFile, openFileInNewTab } from '#lib/open-file.js';
+	import { isStorageId } from '#lib/storage-id.js';
+	import { openFile } from '#lib/open-file.js';
 	import { type MixtureStore } from '#lib/mixture-store.svelte.js';
 	import CloseIcon from '../ui-primitives/CloseIcon.svelte';
 	import Button from '../ui-primitives/Button.svelte';
 	import { getIngredientHash, type UnifiedSerializationDataV2 } from '#lib/data-format.js';
-	import Helper from '../ui-primitives/Helper.svelte';
-	import { decompress, deserialize } from '#lib/url-serialization.js';
+	import { decompress, deserialize, serializeToUrl } from '#lib/url-serialization.js';
 	import { Mixture } from '#lib/mixture.js';
+	import { describeDay, summarize } from '#lib/mixture-summary.js';
 	import { resolveRelativeUrl } from '#lib/utils.js';
 
 	import { persistenceContext } from '#lib/persistence.js';
@@ -36,23 +35,27 @@
 		mixtureStore: MixtureStore;
 	}
 
-	const tempFiles = $derived(
-		persistenceContext.mixtureFiles?.find({ starred: false }, { sort: { updated: -1 } }).fetch(),
-	);
-	const starredFiles = $derived(
-		persistenceContext.mixtureFiles?.find({ starred: true }, { sort: { updated: -1 } }).fetch(),
-	);
-
 	const { mixtureStore }: Props = $props();
 
-	/* svelte-ignore state_referenced_locally */
-	let showTempFiles = $state(starredFiles?.length === 0);
-	const files = $derived([
-		...(starredFiles ? starredFiles : []),
-		...(showTempFiles && tempFiles ? tempFiles : []),
-	]);
+	let search = $state('');
+	$effect(() => {
+		if (!filesDrawer.isOpen) search = '';
+	});
+	// The list is also where a mixture is picked to add to another one
+	let isPicking = $derived(filesDrawer.parentId !== null);
 
-	let drawerStatus = $derived(filesDrawer.isOpen);
+	function findMixtures(starred: boolean) {
+		const found = persistenceContext.mixtureFiles?.find({ starred }, { sort: { updated: -1 } });
+		const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+		return (found?.fetch() ?? [])
+			.map((file) => ({ ...file, summary: summarize(file.desc) }))
+			.filter(({ name, summary }) => {
+				const text = `${name} ${summary}`.toLowerCase();
+				return words.every((word) => text.includes(word));
+			});
+	}
+	const savedFiles = $derived(findMixtures(true));
+	const recentFiles = $derived(findMixtures(false));
 
 	let dialogElement: HTMLElement | null = $state(null);
 	// Focus the dialog itself, or its first button would look highlighted when it opens
@@ -61,79 +64,73 @@
 		dialogElement?.focus();
 	}
 
-	function openCopy() {
+	async function load(id: string) {
+		const data = await persistenceContext.getExportData(id);
+		if (!data) throw new Error(`Mixture ${id} not found`);
+		return { data, mixture: Mixture.deserialize(data.mx.rootIngredientId, data.ingredients) };
+	}
+
+	async function openCopy(id: string) {
+		const { data, mixture } = await load(id);
 		filesDrawer.close();
-		const copyUrl = serializeToUrl(`${mixtureStore.name} Copy`, mixtureStore.mixture);
+		const copyUrl = serializeToUrl(`${data.mx.name} Copy`, mixture);
 		goto(`${copyUrl.pathname}${copyUrl.search}`, { refreshAll: true });
 	}
 
-	async function removeItem(key: string) {
-		const id = toStorageId(key);
-		await persistenceContext.removeMixture(id);
+	async function addToMixture(id: string, parentId: string | null) {
+		const { data, mixture } = await load(id);
+		filesDrawer.close();
+		if (!mixture.isValid) return;
+		mixtureStore.addIngredientTo(parentId, {
+			name: data.mx.name,
+			mass: mixture.mass,
+			item: mixture,
+		});
 	}
 
-	function domIdFor(key: string, id: StorageId) {
-		return `files-drawer-${key}-${id.slice(1)}`;
+	// What to say at the bottom, and how to undo it
+	let message = $state<{ text: string; undo?: () => void } | null>(null);
+	let messageTimer: ReturnType<typeof setTimeout> | undefined;
+	function showMessage(text: string, undo?: () => void) {
+		clearTimeout(messageTimer);
+		message = { text, undo };
+		messageTimer = setTimeout(() => (message = null), 10_000);
 	}
+	onDestroy(() => clearTimeout(messageTimer));
 
-	// keep track of whether the shift or meta key is pressed
-	let modifierKey = $state(false);
-	$effect(() => {
-		if (drawerStatus) {
-			const handleKeyDown = (e: KeyboardEvent) => {
-				modifierKey = e.shiftKey || e.metaKey;
-			};
-			const handleKeyUp = (e: KeyboardEvent) => {
-				modifierKey = e.shiftKey || e.metaKey;
-			};
-
-			window.addEventListener('keydown', handleKeyDown);
-			window.addEventListener('keyup', handleKeyUp);
-
-			return () => {
-				window.removeEventListener('keydown', handleKeyDown);
-				window.removeEventListener('keyup', handleKeyUp);
-			};
+	/** Do something with a mixture, and say so if it fails. */
+	async function attempt(action: () => Promise<void>, problem: string) {
+		try {
+			await action();
+		} catch (error) {
+			console.error(problem, error);
+			showMessage(problem);
 		}
-	});
+	}
 
-	const goToFile = (id: StorageId) => {
-		return () => {
-			filesDrawer.close();
-			if (modifierKey) {
-				openFileInNewTab(id);
-			} else {
-				openFile(id);
-			}
+	async function remove(id: string, name: string) {
+		// Without its ingredients, such as when it's only on the server, it can't be brought back
+		const loaded = await load(id).catch(() => null);
+		const removal = persistenceContext.removeMixture(id);
+		const undo = async () => {
+			message = null;
+			const { starred, updated } = loaded!.data.mx;
+			await removal.catch(() => {});
+			await persistenceContext.createMx(
+				{ id, name, mixture: loaded!.mixture, starred },
+				{ updated },
+			);
 		};
-	};
-
-	function addToMixture(id: StorageId, name: string) {
-		return async () => {
-			filesDrawer.close();
-			const data = await persistenceContext.getExportData(id);
-			if (!data) {
-				console.error('Failed to load mixture data for', id);
-				return;
-			}
-			try {
-				const mixture = Mixture.deserialize(data.mx.rootIngredientId, data.ingredients);
-				if (mixture && mixture.isValid) {
-					mixtureStore.addIngredientTo(filesDrawer.parentId, {
-						name,
-						mass: mixture.mass,
-						item: mixture,
-					});
-				}
-			} catch (error) {
-				console.error('Failed to parse mixture data', error);
-			}
-		};
+		showMessage(
+			`Deleted “${name}”`,
+			loaded ? () => attempt(undo, `Couldn’t bring back “${name}”.`) : undefined,
+		);
+		await removal;
 	}
 
 	async function handleExport() {
-		// download a json file with all the shown files
-		const data = files?.filter((f) => f.starred) || [];
+		// download a json file with all the saved mixtures
+		const data = persistenceContext.mixtureFiles?.find({ starred: true }).fetch() ?? [];
 		const exportData: Array<UnifiedSerializationDataV2 | null> = await Promise.all(
 			data.map((f) => {
 				return persistenceContext.getExportData(f.id);
@@ -193,138 +190,211 @@
 			reader.readAsText(importFiles[0]);
 		}
 	});
+
+	type FileRow = (typeof savedFiles)[number];
+
+	const menuItemClass =
+		'cursor-pointer px-4 py-2.5 text-primary-900 outline-hidden data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:bg-primary-100';
 </script>
 
-{#snippet header()}
-	<div class="sticky top-0 z-10 flex items-center border-b border-primary-200 bg-white">
-		<section class="flex flex-col items-center">
-			<Dialog.Title
-				level={2}
-				class="inline-flex items-center p-4 text-lg font-semibold text-primary-500"
-			>
-				Saved Mixtures
-			</Dialog.Title>
-			<!-- show all files or only starred files checkbox -->
-			<div class="flex flex-row items-center mb-1 ml-4">
-				<input type="checkbox" bind:checked={showTempFiles} class="mr-2" id="show-temp-files" />
-				<label for="show-temp-files" class="text-sm text-primary-500 cursor-pointer">
-					Show temp files
-				</label>
-			</div>
-		</section>
-		<Dialog.Close
-			aria-label="Close drawer"
-			class="ms-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-900"
+{#snippet fileRow({ id, name, summary, updated, starred }: FileRow)}
+	{@const isCurrent = id === mixtureStore.storeId}
+	<li class="flex items-center border-b border-primary-200 bg-white" data-testid="mixture-row">
+		<button
+			type="button"
+			aria-label={`Save ${name}`}
+			aria-pressed={starred}
+			onclick={() => persistenceContext.toggleStar(id)}
+			class="flex h-14 w-11 shrink-0 items-center justify-center text-primary-600"
 		>
-			<CloseIcon />
-		</Dialog.Close>
-	</div>
+			{#if starred}
+				<StarSolid size="sm" />
+			{:else}
+				<StarOutline size="sm" />
+			{/if}
+		</button>
+		{#snippet nameAndSummary()}
+			<span class="block truncate font-semibold text-primary-900">{name}</span>
+			<span class="block truncate text-[13px] text-primary-600">
+				{summary} · {isCurrent ? 'open now' : describeDay(updated)}
+			</span>
+		{/snippet}
+		{#if isPicking}
+			<button
+				type="button"
+				disabled={isCurrent}
+				onclick={() =>
+					attempt(() => addToMixture(id, filesDrawer.parentId), `Couldn’t add “${name}”.`)
+				}
+				class="min-w-0 flex-1 py-2 pr-3 text-left disabled:opacity-50"
+			>
+				{@render nameAndSummary()}
+			</button>
+		{:else}
+			<!-- A full page load, like everywhere else that opens a mixture -->
+			<a
+				href={`/${id}/edit`}
+				data-sveltekit-reload
+				aria-current={isCurrent ? 'page' : undefined}
+				onclick={(event) => {
+					if (!isCurrent || event.metaKey || event.ctrlKey || event.shiftKey) return;
+					event.preventDefault();
+					filesDrawer.close();
+				}}
+				class="min-w-0 flex-1 py-2"
+			>
+				{@render nameAndSummary()}
+			</a>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger
+					aria-label={`More for ${name}`}
+					class="flex h-14 w-11 shrink-0 items-center justify-center text-primary-700"
+				>
+					<DotsHorizontalOutline />
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Portal>
+					<DropdownMenu.Content
+						align="end"
+						collisionPadding={8}
+						class="z-50 min-w-48 rounded-xl border border-primary-300 bg-white py-1 shadow-lg outline-hidden"
+					>
+						<DropdownMenu.Item
+							class={menuItemClass}
+							onSelect={() => attempt(() => openCopy(id), `Couldn’t copy “${name}”.`)}
+						>
+							Make a copy
+						</DropdownMenu.Item>
+						<DropdownMenu.Item
+							class={menuItemClass}
+							disabled={isCurrent}
+							onSelect={() => attempt(() => addToMixture(id, null), `Couldn’t add “${name}”.`)}
+						>
+							Add to current mixture
+						</DropdownMenu.Item>
+						<DropdownMenu.Item
+							class={[menuItemClass, 'text-red-700']}
+							disabled={isCurrent}
+							onSelect={() => attempt(() => remove(id, name), `Couldn’t delete “${name}”.`)}
+						>
+							Delete
+						</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Portal>
+			</DropdownMenu.Root>
+		{/if}
+	</li>
 {/snippet}
 
-{#snippet fileList()}
-	<div class="mb-3 flex gap-2">
-		<Button id="new-button" class="flex-1 py-1.5" onclick={() => openFile(null)}>
-			New mixture
-		</Button>
-		<Button id="open-copy-button" class="flex-1 py-1.5" onclick={openCopy}>Copy this one</Button>
-	</div>
-	{#each files as { name, id, desc, updated, starred } (id)}
-		{@const lastAccess = new Date(updated).toLocaleDateString(navigator.language, {
-			year: '2-digit',
-			month: 'numeric',
-			day: 'numeric',
-			hour: 'numeric',
-			minute: '2-digit',
-			hour12: true,
-		})}
-		{@const isCurrent = id === mixtureStore?.storeId}
-		<div class="flex flex-col pb-1 border-b-secondary-200 border-b-2">
-			<div class="flex flex-col items-start mb-1 w-full text-sm">
-				<div class="flex flex-row items-center w-full">
-					<Button onclick={() => persistenceContext.toggleStar(id)}>
-						{#if starred}
-							<StarSolid size="xs" />
-						{:else}
-							<StarOutline size="xs" />
-						{/if}
-					</Button>
-					<span class="text-primary-800 font-medium ml-2">{name}</span>
-					<span class="text-primary-600 text-xs ml-auto">({lastAccess})</span>
-				</div>
-				<span class="text-xs text-primary-800">{desc}</span>
-			</div>
-			<div class="flex flex-row justify-around">
-				<Button
-					id={domIdFor('remove', id)}
-					tooltip={`Delete ${name}`}
-					tooltipSide="bottom"
-					onclick={() => removeItem(id)}
-					disabled={isCurrent}
-					class="px-1.5 text-primary-600"
-				>
-					<CloseCircleSolid size="sm" />
-					Delete
-				</Button>
-
-				<Button
-					id={domIdFor('open', id)}
-					tooltip={`Open ${name}${modifierKey ? ' in new tab' : ''}`}
-					onclick={goToFile(id)}
-					disabled={isCurrent}
-					class="px-1.5 text-primary-600"
-				>
-					Open
-					<ArrowUpRightFromSquareOutline size="sm" />
-				</Button>
-
-				<Button
-					id={domIdFor('add', id)}
-					tooltip={`Add ${name} into current mixture`}
-					onclick={addToMixture(id, name)}
-					disabled={isCurrent}
-					class="px-1.5 text-primary-600"
-				>
-					Add
-					<ArrowRightOutline size="md" />
-				</Button>
-			</div>
-		</div>
-	{/each}
-	<!-- export-all button -->
-	<div class="flex flex-col justify-center mt-4 gap-4">
-		<Button class="px-2 py-1 text-primary-600" onclick={handleExport}>Export All</Button>
-		<section>
-			<Helper>Import</Helper>
-			<input
-				type="file"
-				bind:files={importFiles}
-				class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:mr-1 file:cursor-pointer file:border file:border-solid file:border-gray-500 file:bg-[#efefef] file:px-1.5 file:py-0.5"
-			/>
+{#snippet section(title: string, note: string, files: FileRow[])}
+	{#if files.length}
+		<section aria-label={title}>
+			<h3 class="px-3.5 pb-1.5 pt-3 text-[13px] text-primary-600">
+				<span class="font-semibold text-primary-800">{title}</span>
+				{note}
+			</h3>
+			<ul class="border-t border-primary-200">
+				{#each files as file (file.id)}
+					{@render fileRow(file)}
+				{/each}
+			</ul>
 		</section>
-		<p class="text-xs text-primary-600" data-testid="app-version">
-			Version {versionDate} ({commit})
-		</p>
-	</div>
+	{/if}
+{/snippet}
+
+{#snippet messageBar()}
+	{#if message}
+		<div
+			role="status"
+			class="flex items-center justify-between gap-3 rounded-xl bg-primary-800 py-1 pl-4 pr-1 text-white shadow-lg"
+		>
+			<span class="min-w-0 truncate py-2">{message.text}</span>
+			{#if message.undo}
+				<button type="button" onclick={message.undo} class="shrink-0 px-3 py-2 font-semibold">
+					Undo
+				</button>
+			{/if}
+		</div>
+	{/if}
 {/snippet}
 
 <Dialog.Root bind:open={filesDrawer.isOpen}>
 	<Dialog.Portal>
-		<Dialog.Overlay class="fixed inset-0 z-50" />
+		<Dialog.Overlay class="fixed inset-0 z-50 bg-primary-900/30" />
 		<Dialog.Content forceMount bind:ref={dialogElement} onOpenAutoFocus={focusDialog}>
 			{#snippet child({ props, open })}
 				{#if open}
 					<div
 						{...props}
 						transition:fly={{ x: -320, duration: 200, easing: sineIn }}
-						class="fixed inset-y-0 left-0 z-50 flex h-full w-80 flex-col overflow-y-auto bg-white outline-hidden"
+						class="fixed inset-y-0 left-0 z-50 flex w-full flex-col bg-primary-50 outline-hidden sm:w-96"
 					>
-						{@render header()}
-						<div class="flex-1 overflow-y-auto px-4 mt-2">
-							{@render fileList()}
+						<div class="flex items-center gap-2 bg-white px-3.5 py-1.5">
+							<Dialog.Title
+								level={2}
+								class="flex-1 truncate text-[17px] font-bold text-primary-900"
+							>
+								{isPicking ? 'Add a mixture' : 'Mixtures'}
+							</Dialog.Title>
+							{#if !isPicking}
+								<button
+									id="new-button"
+									type="button"
+									onclick={() => openFile(null)}
+									class="flex h-8 items-center gap-1 rounded-full border border-primary-300 px-3 text-[13px] text-primary-800"
+								>
+									<PlusOutline size="sm" /> New
+								</button>
+							{/if}
+							<Dialog.Close
+								aria-label="Close"
+								class="-mr-2 flex h-11 w-11 items-center justify-center text-primary-700"
+							>
+								<CloseIcon />
+							</Dialog.Close>
 						</div>
+						<div class="flex-1 overflow-y-auto pb-6">
+							<input
+								type="search"
+								aria-label="Search mixtures"
+								placeholder="Search mixtures"
+								bind:value={search}
+								class="mx-3.5 mt-2.5 block h-10 w-[calc(100%-1.75rem)] rounded-lg border border-primary-300 px-3 text-base outline-hidden focus:ring-2 focus:ring-blue-200"
+							/>
+							{@render section('Saved', '', savedFiles)}
+							{@render section('Recent', '· deleted after 30 days unless saved', recentFiles)}
+							{#if !savedFiles.length && !recentFiles.length}
+								<p class="px-3.5 py-6 text-center text-primary-600">
+									{search ? `Nothing matches “${search}”.` : 'No mixtures yet.'}
+								</p>
+							{/if}
+							{#if !isPicking}
+								<div class="mt-6 flex flex-col gap-4 px-3.5">
+									<Button class="bg-white px-2 py-2 text-primary-700" onclick={handleExport}>
+										Export saved mixtures
+									</Button>
+									<label class="text-[13px] text-primary-600">
+										Import mixtures
+										<input
+											type="file"
+											bind:files={importFiles}
+											class="mt-1 block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:mr-1 file:cursor-pointer file:border file:border-solid file:border-gray-500 file:bg-[#efefef] file:px-1.5 file:py-0.5"
+										/>
+									</label>
+									<p class="text-xs text-primary-600" data-testid="app-version">
+										Version {versionDate} ({commit})
+									</p>
+								</div>
+							{/if}
+						</div>
+						<div class="absolute inset-x-3.5 bottom-3.5">{@render messageBar()}</div>
 					</div>
 				{/if}
 			{/snippet}
 		</Dialog.Content>
 	</Dialog.Portal>
 </Dialog.Root>
+
+<!-- The message stays when the list closes, above the bottom bar -->
+{#if !filesDrawer.isOpen}
+	<div class="fixed inset-x-3.5 bottom-20 z-30 mx-auto max-w-sm">{@render messageBar()}</div>
+{/if}
