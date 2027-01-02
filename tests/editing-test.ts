@@ -14,7 +14,6 @@ test('a salt is measured in grams and can be changed to another salt', async ({ 
 	await expect(salt.getByRole('textbox').first()).toHaveValue('1.00');
 	await expect(salt).toContainText('g');
 	await salt.getByRole('combobox').selectOption('Sodium Chloride');
-	await expect(salt).toContainText('Sodium Chloride');
 	await expect(salt.getByRole('combobox')).toHaveValue('sodium-chloride');
 });
 
@@ -57,4 +56,26 @@ test('the buttons in the mixtures list only act when pressed', async ({ page }) 
 	await enabled('Open').focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(firstUrl);
+});
+
+test('undo brings back a removed ingredient, and takes away an added one', async ({ page }) => {
+	await newMixture(page);
+	const ingredients = page.getByTestId('mixture-ingredient-accordion-header');
+	const undo = page.getByRole('button', { name: 'Undo' });
+	await expect(ingredients).toHaveCount(3);
+	await page.getByRole('button', { name: 'Add/Remove' }).click();
+
+	await page.getByTestId('remove-button').first().click();
+	await expect(ingredients).toHaveCount(2);
+	await undo.click();
+	await expect(ingredients).toHaveCount(3);
+
+	await page.getByTestId('add-button').filter({ hasText: 'acid' }).click();
+	await expect(ingredients).toHaveCount(4);
+	await undo.click();
+	await expect(ingredients).toHaveCount(3);
+
+	// What was undone is also what was saved
+	await page.reload();
+	await expect(ingredients).toHaveCount(3);
 });

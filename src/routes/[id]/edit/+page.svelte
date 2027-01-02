@@ -18,6 +18,22 @@
 	let unsubscribeMixture: (() => void) | null = null;
 	let persistenceReady = $state(false);
 
+	// The store on screen, and how many of its changes are still being saved. These aren't reactive,
+	// because they're only looked at when what is stored changes.
+	let openStore: MixtureStore | null = null;
+	let pendingSaves = 0;
+
+	/**
+	 * Saving an added or removed ingredient changes what is stored, which looks the same as a change
+	 * synced from another device. Starting over from our own save would forget the undo history, and
+	 * any edit made since then.
+	 */
+	function isOwnSave(store: MixtureStore, storedIds: string[]) {
+		if (pendingSaves > 0) return true;
+		const ids = new Set(store.mixture.serialize().map(({ id }) => id));
+		return ids.size === storedIds.length && storedIds.every((id) => ids.has(id));
+	}
+
 	// Get server data from page data (now directly from +page.server.ts)
 	const serverData = $derived(page.data as ServerLoadData);
 
@@ -94,6 +110,17 @@
 		if (!mxData) return { error: `Mixture with ID ${mxId} not found` };
 		try {
 			return untrack(() => {
+				if (
+					openStore?.storeId === mxId &&
+					isOwnSave(
+						openStore,
+						ingredients.map(({ id }) => id),
+					)
+				) {
+					return openStore;
+				}
+				unsubscribeMixture?.();
+				openStore = null;
 				const { name, desc, rootIngredientId: rootMixtureId } = mxData;
 				mixtureName = name;
 				const mixture = Mixture.deserialize(rootMixtureId, ingredients);
@@ -106,14 +133,20 @@
 				});
 				setContext<MixtureStoreContext>(MIXTURE_STORE_CONTEXT_KEY, store);
 				console.log('Initialized mixture store for ID', mxId, store);
-				unsubscribeMixture = store.subscribe((upd) => {
-					persistenceContext.upsertMx({
-						id: upd.storeId,
-						name: upd.name,
-						mixture: upd.mixture,
-						starred: mxData.starred,
-					});
+				unsubscribeMixture = store.subscribe(async (upd) => {
+					pendingSaves++;
+					try {
+						await persistenceContext.upsertMx({
+							id: upd.storeId,
+							name: upd.name,
+							mixture: upd.mixture,
+							starred: mxData.starred,
+						});
+					} finally {
+						pendingSaves--;
+					}
 				});
+				openStore = store;
 				return store;
 			});
 		} catch (error) {
