@@ -46,14 +46,12 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Build
-        run: pnpm build
-
       - name: Type check
         run: pnpm check
 
       - name: Unit tests
         run: pnpm vitest run
 
+      # Builds the app first, then runs the tests against that build (webServer in playwright.config.ts)
       - name: Browser tests
         run: pnpm test
