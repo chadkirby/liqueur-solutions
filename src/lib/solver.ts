@@ -1,6 +1,5 @@
 import { Mixture } from './mixture.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
-import { rollbar } from '#lib/rollbar.ts';
 import type { InMemoryIngredientItem, SolverTarget } from './mixture-types.js';
 import { calculateAbvProportions } from './ingredients/density.js';
 import { getAcidBaseRole, type SubstanceId } from './ingredients/substances.js';
@@ -172,6 +171,27 @@ function solveLinear(matrix: number[][], values: number[]): number[] {
 }
 
 /**
+ * Make a mixture with a similar mass of each group of ingredients, and much less of any acids and
+ * bases, which is a good place to start from when the original amounts aren't. Ingredients in the
+ * same group keep their proportions.
+ */
+function getNeutralStart(mixture: Mixture, groups: string[][]): Mixture {
+	const neutral = mixture.clone();
+	for (const ids of groups) {
+		const masses = ids.map((id) => mixture.getIngredientMass(id));
+		const total = masses.reduce((sum, mass) => sum + mass, 0);
+		const isAcidic = ids.every((id) => {
+			const item = mixture.getIngredient(id)?.item;
+			return item instanceof SubstanceComponent && getAcidBaseRole(item.substanceId) !== null;
+		});
+		ids.forEach((id, i) => {
+			neutral.setIngredientMass(((isAcidic ? 1 : 100) * masses[i]) / total, id);
+		});
+	}
+	return neutral;
+}
+
+/**
  * Solve for the abv of a mixture that's just ethanol and water. There's an
  * exact answer for these, all the way from 0 to 100%. The general solver
  * can't get all the way to either end, because it only scales masses.
@@ -206,13 +226,13 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 		throw new UnsolvableError('Target pH must be between 0 and 14');
 	}
 
-	if (otargets.brix === 0) {
-		const spirit = solveSpirit(mixture, otargets);
-		if (spirit) return spirit;
-	}
-
 	if (!(otargets.volume > 0)) {
 		throw new UnsolvableError('Target volume must be greater than 0');
+	}
+
+	if (otargets.brix === 0 && isSamePh(mixture, otargets)) {
+		const spirit = solveSpirit(mixture, otargets);
+		if (spirit) return spirit;
 	}
 
 	const goals = getGoals(mixture, otargets);
@@ -220,21 +240,14 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 	// their concentration.
 	const start = mixture.clone().setVolume(otargets.volume);
 	const groups = groupIngredients(start, isSamePh(mixture, otargets));
+	const separate = groups.flat().map((id) => [id]);
 	const solution =
 		scaleToGoals(start, groups, goals) ??
 		// Scaling similar ingredients together may not be enough, e.g. with two spirits and no water
-		scaleToGoals(
-			start,
-			groups.flat().map((id) => [id]),
-			goals,
-		);
-	if (!solution) {
-		rollbar.error('Solver failed to converge', {
-			targets: otargets,
-			mixture: mixture.serialize(),
-		});
-		throw new UnsolvableError('Failed to converge');
-	}
+		scaleToGoals(start, separate, goals) ??
+		// It may have started too far away, e.g. with much more acid than anything else
+		scaleToGoals(getNeutralStart(start, groups), groups, goals);
+	if (!solution) throw new UnsolvableError('Failed to converge');
 	return solution;
 }
 

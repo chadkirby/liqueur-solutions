@@ -254,6 +254,56 @@ describe('proportions', () => {
 	});
 });
 
+describe('starting far from the targets', () => {
+	const make = (vodka: number, sugar: number, water: number, acid?: number) => {
+		const mixture = new Mixture()
+			.addIngredient({ name: 'vodka', mass: vodka, item: newSpirit(100, 40) })
+			.addIngredient({ name: 'sugar', mass: sugar, item: SubstanceComponent.new('sucrose') })
+			.addIngredient({ name: 'water', mass: water, item: SubstanceComponent.new('water') });
+		if (acid === undefined) return mixture;
+		const item = SubstanceComponent.new('citric-acid');
+		return mixture.addIngredient({ name: 'acid', mass: acid, item });
+	};
+	const getMasses = (mixture: Mixture) => [...mixture.eachIngredient()].map(({ mass }) => mass);
+
+	it.each([
+		['a similar amount of each', 95, 159, 100],
+		['hardly any vodka and a lot of sugar', 0.95, 2000, 10],
+		['practically no water', 1400, 2600, 0.0002],
+	])('reaches the same answer from %s', (_, vodka, sugar, water) => {
+		const mixture = make(vodka, sugar, water);
+		const result = solver(mixture, { volume: 500, abv: 20, brix: 20, pH: mixture.pH });
+		[236.92, 104.53, 181.2].forEach((mass, i) => expect(getMasses(result)[i]).toBeCloseTo(mass, 1));
+	});
+
+	it.each([
+		['more acid than anything else', 84, 47, 1.5, 960],
+		['less acid', 19, 52, 1.3, 29],
+		['practically no water', 2, 230, 0.00003, 0.03],
+	])('reaches the same pH from %s', (_, vodka, sugar, water, acid) => {
+		const mixture = make(vodka, sugar, water, acid);
+		const result = solver(mixture, { volume: 500, abv: 20, brix: 20, pH: 3.2 });
+		expect(result.pH).toBeCloseTo(3.2, 3);
+		[236.92, 104.55, 181.12, 0.17].forEach((mass, i) =>
+			expect(getMasses(result)[i]).toBeCloseTo(mass, 1),
+		);
+	});
+});
+
+describe('a spirit with only ethanol and water', () => {
+	const spirit = newSpirit(100, 40);
+
+	it('does not ignore a pH that it cannot reach', () => {
+		const targets = { volume: 100, abv: 40, brix: 0, pH: 3 };
+		expect(() => solver(spirit, targets)).toThrow('Failed to converge');
+	});
+
+	it('does not accept a volume of 0', () => {
+		const targets = { volume: 0, abv: 40, brix: 0, pH: spirit.pH };
+		expect(() => solver(spirit, targets)).toThrow('Target volume must be greater than 0');
+	});
+});
+
 describe('target pH range', () => {
 	const makeBase = () =>
 		new Mixture(undefined, [
