@@ -1,6 +1,9 @@
 import { bindings, defineConfig } from 'cf/config';
 
-/** Settings for the Worker that runs the site. Previews and local builds never use live data. */
+/**
+ * Settings for the Worker that runs the site. A plain `vite build` makes the live version. Previews,
+ * the dev server and `vite build --mode preview` use the preview database and test accounts.
+ */
 export default defineConfig(({ isPreview, mode }) => {
 	const isLive = !isPreview && mode === 'production';
 

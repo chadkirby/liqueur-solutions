@@ -24,7 +24,7 @@ pnpm check:all  # type check, unit tests and browser tests
 
 ## Deploying
 
-`cloudflare.config.ts` holds the settings for the live site and for previews. The live site uses the real database and accounts. Previews and local builds use the preview database and Clerk's test accounts.
+`cloudflare.config.ts` holds the settings for the live site and for previews. The live site uses the real database and accounts. Previews use the preview database and Clerk's test accounts. Locally, `pnpm build` makes the live version, so run `pnpm vite build --mode preview` before `pnpm preview` to try sign-in with test accounts.
 
 Cloudflare builds every push through Workers Builds. Its settings are in the dashboard, under the `liqueur-solutions` Worker, Settings, Build:
 
