@@ -218,9 +218,6 @@ importers:
       '@signaldb/sync':
         specifier: ^2.1.1
         version: 2.1.1(@signaldb/core@2.1.2)
-      abstract-sim-anneal:
-        specifier: ^0.1.0
-        version: 0.1.0
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
@@ -1734,9 +1731,6 @@ packages:
         optional: true
       zod:
         optional: true
-
-  abstract-sim-anneal@0.1.0:
-    resolution: {integrity: sha512-syaMMYeI/nI7783qCk72D3Tujlr6A9tOP7sbQV/v2K9KUbE2QcwUilm7UEH7matFDcFRLVXMy6udFv4GoEB5Sw==}
 
   acorn@8.19.2:
     resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
@@ -4027,8 +4021,6 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.2
       zod: 4.6.7
-
-  abstract-sim-anneal@0.1.0: {}
 
   acorn@8.19.2: {}
 
