@@ -8,7 +8,7 @@
 	import { onDestroy, onMount, setContext, untrack } from 'svelte';
 	import { Mixture } from '#lib/mixture.js';
 	import { persistenceContext } from '#lib/persistence.js';
-	import { getIngredientHash } from '#lib/data-format.js';
+	import { getIngredientHash, isSameContent } from '#lib/data-format.js';
 	import { isStorageId } from '#lib/storage-id.js';
 	import { MIXTURE_STORE_CONTEXT_KEY, type MixtureStoreContext } from '#lib/contexts.js';
 	import type { ServerLoadData } from './types.js';
@@ -18,20 +18,24 @@
 	let unsubscribeMixture: (() => void) | null = null;
 	let persistenceReady = $state(false);
 
-	// The store on screen, and how many of its changes are still being saved. These aren't reactive,
-	// because they're only looked at when what is stored changes.
+	// The store on screen, and how many of its changes are still being saved.
 	let openStore: MixtureStore | null = null;
 	let pendingSaves = 0;
+	// Goes up when everything is saved, which is when what is stored can be compared to the store.
+	let timesSaved = $state(0);
 
 	/**
-	 * Saving an added or removed ingredient changes what is stored, which looks the same as a change
-	 * synced from another device. Starting over from our own save would forget the undo history, and
-	 * any edit made since then.
+	 * Saving an edit changes what is stored, which looks the same as a change synced from another
+	 * device. Starting over from our own save would forget the undo history, and any edit made since
+	 * then. A change from elsewhere leaves something stored that isn't what is on screen.
 	 */
-	function isOwnSave(store: MixtureStore, storedIds: string[]) {
+	function isOwnSave(store: MixtureStore, stored: Parameters<typeof isSameContent>[0]) {
 		if (pendingSaves > 0) return true;
-		const ids = new Set(store.mixture.serialize().map(({ id }) => id));
-		return ids.size === storedIds.length && storedIds.every((id) => ids.has(id));
+		return isSameContent(stored, {
+			name: store.name,
+			rootIngredientId: store.mixture.id,
+			ingredients: store.mixture.serialize(),
+		});
 	}
 
 	// Get server data from page data (now directly from +page.server.ts)
@@ -106,24 +110,25 @@
 		// Looking up a mixture opens a database for its ID, so skip IDs that can't exist.
 		if (!isStorageId(mxId)) return { error: `Mixture with ID ${mxId} not found` };
 		const mxData = persistenceContext.mixtureFiles?.findOne({ id: mxId });
-		const ingredients = persistenceContext.getIngredientsCollection(mxId)?.find({}).fetch() ?? [];
+		const storedIngredients =
+			persistenceContext.getIngredientsCollection(mxId)?.find({}).fetch() ?? [];
 		if (!mxData) return { error: `Mixture with ID ${mxId} not found` };
+		// SignalDB only reports changes to the fields that are read here, outside untrack()
+		const { name, desc, rootIngredientId } = mxData;
+		const ingredients = storedIngredients.map(({ id, item }) => ({ id, item }));
+		void timesSaved;
 		try {
 			return untrack(() => {
 				if (
 					openStore?.storeId === mxId &&
-					isOwnSave(
-						openStore,
-						ingredients.map(({ id }) => id),
-					)
+					isOwnSave(openStore, { name, rootIngredientId, ingredients })
 				) {
 					return openStore;
 				}
 				unsubscribeMixture?.();
 				openStore = null;
-				const { name, desc, rootIngredientId: rootMixtureId } = mxData;
 				mixtureName = name;
-				const mixture = Mixture.deserialize(rootMixtureId, ingredients);
+				const mixture = Mixture.deserialize(rootIngredientId, ingredients);
 				const store = new MixtureStore({
 					storeId: mxId,
 					name,
@@ -140,8 +145,12 @@
 							id: upd.storeId,
 							name: upd.name,
 							mixture: upd.mixture,
-							starred: mxData.starred,
+							starred: mxData.starred, // upsertMx() keeps the star that is stored
 						});
+						if (pendingSaves === 1) timesSaved++;
+					} catch (error) {
+						// What is on screen is still right, and the next edit saves all of it again
+						console.error('Error saving mixture:', error);
 					} finally {
 						pendingSaves--;
 					}

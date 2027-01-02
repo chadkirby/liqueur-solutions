@@ -1,6 +1,11 @@
 import type { Mixture } from './mixture.js';
 import type { EditableProperty } from './mixture-types.js';
 
+/** Thrown when there is no way to reach a requested value, as opposed to a bug. */
+export class UnsolvableError extends Error {
+	override name = 'UnsolvableError';
+}
+
 /** Thrown when a mixture can't be changed to a requested value. The message is for the user. */
 export class UnreachableTargetError extends Error {
 	override name = 'UnreachableTargetError';
@@ -8,6 +13,24 @@ export class UnreachableTargetError extends Error {
 
 function percent(value: number) {
 	return `${Number(value.toFixed(1))}%`;
+}
+
+/** Name the ingredient that a percentage can't go above or below, if that is what stops it. */
+function describeRange(
+	problem: string,
+	target: number,
+	percentages: number[],
+	{ most, least }: { most: string; least: string },
+) {
+	const highest = Math.max(...percentages);
+	const lowest = Math.min(...percentages);
+	if (percentages.length && target > highest) {
+		return `${problem}. The ${most} ingredient is ${percent(highest)}.`;
+	}
+	if (percentages.length && target < lowest) {
+		return `${problem}. The ${least} ingredient is ${percent(lowest)}.`;
+	}
+	return `${problem} with these ingredients.`;
 }
 
 /**
@@ -19,27 +42,20 @@ function percent(value: number) {
 export function describeUnreachable(mixture: Mixture, key: EditableProperty, target: number) {
 	const ids = mixture.ingredientIds;
 	switch (key) {
-		case 'abv': {
-			const abvs = ids.map((id) => mixture.getIngredientAbv(id));
-			const problem = `Can’t reach ${percent(target)} ABV`;
-			const strongest = Math.max(...abvs);
-			const weakest = Math.min(...abvs);
-			if (target > strongest)
-				return `${problem}. The strongest ingredient is ${percent(strongest)}.`;
-			if (target < weakest) return `${problem}. The weakest ingredient is ${percent(weakest)}.`;
-			return `${problem} with these ingredients.`;
-		}
-		case 'brix': {
-			const sweetness = ids.map((id) => mixture.getIngredientBrix(id));
-			const problem = `Can’t reach ${percent(target)} sweetness`;
-			const sweetest = Math.max(...sweetness);
-			const leastSweet = Math.min(...sweetness);
-			if (target > sweetest) return `${problem}. The sweetest ingredient is ${percent(sweetest)}.`;
-			if (target < leastSweet) {
-				return `${problem}. The least sweet ingredient is ${percent(leastSweet)}.`;
-			}
-			return `${problem} with these ingredients.`;
-		}
+		case 'abv':
+			return describeRange(
+				`Can’t reach ${percent(target)} ABV`,
+				target,
+				ids.map((id) => mixture.getIngredientAbv(id)),
+				{ most: 'strongest', least: 'weakest' },
+			);
+		case 'brix':
+			return describeRange(
+				`Can’t reach ${percent(target)} sweetness`,
+				target,
+				ids.map((id) => mixture.getIngredientBrix(id)),
+				{ most: 'sweetest', least: 'least sweet' },
+			);
 		case 'pH':
 			return `Can’t reach pH ${Number(target.toFixed(1))} with these ingredients.`;
 		case 'volume':

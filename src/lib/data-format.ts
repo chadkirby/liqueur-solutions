@@ -1,6 +1,7 @@
 import { isSubstanceId } from './ingredients/substances.js';
 import { zIngredientMeta } from './mixture-types.js';
 import type { Mixture } from './mixture.js';
+import { deepEqual } from './deep-equal.js';
 import { SimpleHash } from './simple-hash.js';
 import { z } from 'zod/v4-mini';
 import { isStorageId } from './storage-id.js';
@@ -121,6 +122,20 @@ export function getIngredientHash(
 		}
 	}
 	return h.toString();
+}
+
+interface MixtureContent {
+	name: string;
+	rootIngredientId: string;
+	ingredients: IngredientItemData[];
+}
+
+/** Whether two mixtures are the same, whatever order their ingredients are stored in. */
+export function isSameContent(a: MixtureContent, b: MixtureContent) {
+	if (a.name !== b.name || a.rootIngredientId !== b.rootIngredientId) return false;
+	if (a.ingredients.length !== b.ingredients.length) return false;
+	const items = new Map(b.ingredients.map(({ id, item }) => [id, item]));
+	return a.ingredients.every(({ id, item }) => deepEqual(item, items.get(id)));
 }
 
 export interface V0MixtureData {

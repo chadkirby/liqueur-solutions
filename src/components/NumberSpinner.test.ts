@@ -13,6 +13,8 @@ function renderSpinner(set: (n: number) => number) {
 		format: (n: number) => n.toFixed(1),
 		minMax: { min: 0, max: 100 },
 	});
+	// Somewhere for Tab to go
+	document.body.append(document.createElement('button'));
 	return screen.getByRole<HTMLInputElement>('textbox');
 }
 
@@ -26,6 +28,7 @@ it.each(['{Enter}', '{Tab}'])(
 		await user.clear(input);
 		await user.type(input, `97${key}`);
 		expect(input).toHaveValue('40.0');
+		expect(screen.getByRole('alert')).toHaveTextContent('Can’t set that value.');
 	},
 );
 

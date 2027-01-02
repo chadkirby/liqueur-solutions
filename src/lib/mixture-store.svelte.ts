@@ -38,7 +38,11 @@ import {
 	type CitrusJuiceName,
 } from './ingredients/citrus-ids.js';
 import { rollbar } from './rollbar.js';
-import { describeUnreachable, UnreachableTargetError } from './unreachable-target.js';
+import {
+	describeUnreachable,
+	UnreachableTargetError,
+	UnsolvableError,
+} from './unreachable-target.js';
 
 // exported for testing
 export type MixtureStoreData = {
@@ -261,7 +265,7 @@ export class MixtureStore {
 		}
 		const mx = this._data.mixture;
 		if (!mx.canEdit(key)) {
-			throw new Error(`${key} is not editable`);
+			throw new UnsolvableError(`${key} is not editable`);
 		}
 		if (id === 'totals') {
 			throw new Error("Don't use 'totals'");
@@ -295,7 +299,7 @@ export class MixtureStore {
 		}
 		const mx = this._data.mixture;
 		if (!mx.canEdit(key)) {
-			throw new Error(`${key} is not editable`);
+			throw new UnsolvableError(`${key} is not editable`);
 		}
 		if (id === 'totals') {
 			throw new Error("Don't use 'totals'");
@@ -362,6 +366,7 @@ export class MixtureStore {
 		try {
 			return change();
 		} catch (cause) {
+			if (!(cause instanceof UnsolvableError)) throw cause;
 			const mixture = this.findMixture(id);
 			if (!mixture) throw cause;
 			throw new UnreachableTargetError(describeUnreachable(mixture, key, target), { cause });
@@ -389,7 +394,7 @@ export class MixtureStore {
 
 				deep.setIngredientVolume(working, id, targetVolume);
 				if (!roundEq(deepGet((mx) => mx.getIngredientVolume(id), working) || -1, targetVolume)) {
-					throw new Error(`Unable to set requested volume of component ${id}`);
+					throw new UnsolvableError(`Unable to set requested volume of component ${id}`);
 				}
 
 				data.mixture = working;
@@ -397,7 +402,13 @@ export class MixtureStore {
 				return data;
 			};
 		};
-		this.update({ undoKey, updater: makeUpdater(newVolume), undoer: makeUpdater(originalVolume) });
+		this.explainFailure(id, 'volume', newVolume, () =>
+			this.update({
+				undoKey,
+				updater: makeUpdater(newVolume),
+				undoer: makeUpdater(originalVolume),
+			}),
+		);
 		return newVolume;
 	}
 
@@ -421,29 +432,25 @@ export class MixtureStore {
 					throw new Error(`Unable to set abv of substance ${id}`);
 				}
 				if (!ingredient.item.eachSubstance().some((s) => s.item.substanceId === 'ethanol')) {
-					throw new Error(`Mixture has no ethanol ${id}`);
+					throw new UnsolvableError(`Mixture has no ethanol ${id}`);
 				}
 				if (!isClose(targetAbv, ingredient.item.abv, 0.001)) {
-					try {
-						const originalMass = ingredient.item.mass;
-						const working = solver(ingredient.item, {
-							volume: ingredient.item.volume,
-							abv: targetAbv,
-							brix: ingredient.item.brix,
-							pH: ingredient.item.pH,
-						});
-						ingredient.item.updateFrom(working);
-						// the ingredient has the correct proportions now, but we
-						// need to update its mass in its parent mixture
-						const massFactor = ingredient.item.mass / originalMass;
-						const parentMx = this.findMixture(parentId, data.mixture);
-						if (!parentMx) {
-							throw new Error(`Unable to find parent component ${parentId}`);
-						}
-						parentMx.scaleIngredientMass(id, massFactor);
-					} catch (error) {
-						throw new Error(`Unable to solve for abv = ${newAbv}`);
+					const originalMass = ingredient.item.mass;
+					const working = solver(ingredient.item, {
+						volume: ingredient.item.volume,
+						abv: targetAbv,
+						brix: ingredient.item.brix,
+						pH: ingredient.item.pH,
+					});
+					ingredient.item.updateFrom(working);
+					// the ingredient has the correct proportions now, but we
+					// need to update its mass in its parent mixture
+					const massFactor = ingredient.item.mass / originalMass;
+					const parentMx = this.findMixture(parentId, data.mixture);
+					if (!parentMx) {
+						throw new Error(`Unable to find parent component ${parentId}`);
 					}
+					parentMx.scaleIngredientMass(id, massFactor);
 				}
 				return data;
 			};
@@ -493,7 +500,7 @@ export class MixtureStore {
 					const workingSyrup = ingredient.item.clone();
 					workingSyrup.setBrix(targetBrix);
 					if (!roundEq(workingSyrup.brix, targetBrix)) {
-						throw new Error(`Unable to set requested brix of mixture ${componentId}`);
+						throw new UnsolvableError(`Unable to set requested brix of mixture ${componentId}`);
 					}
 					ingredient.item.updateFrom(workingSyrup);
 				} else {
@@ -529,7 +536,7 @@ export class MixtureStore {
 				if (mixture instanceof Mixture) {
 					mixture.setPH(targetPH);
 					if (!roundEq(mixture.pH, targetPH)) {
-						throw new Error(`Unable to set requested pH of mixture ${componentId}`);
+						throw new UnsolvableError(`Unable to set requested pH of mixture ${componentId}`);
 					}
 				} else {
 					throw new Error(`Unable to set pH of component ${componentId}`);
@@ -763,7 +770,7 @@ function roundEq(a: number, b: number, maxVal = Infinity) {
 
 function solveTotal(mixture: Mixture, key: keyof SolverTarget, targetValue: number): Mixture {
 	if (!mixture.canEdit(key)) {
-		throw new Error(`${key} is not editable`);
+		throw new UnsolvableError(`${key} is not editable`);
 	}
 
 	let working = mixture.clone();
@@ -785,14 +792,15 @@ function solveTotal(mixture: Mixture, key: keyof SolverTarget, targetValue: numb
 	}
 	// test that the solution is valid
 	if (!working.isValid) {
-		throw new Error(`Invalid solution for ${key} = ${targetValue}`);
+		throw new UnsolvableError(`Invalid solution for ${key} = ${targetValue}`);
 	}
-	if (!isClose(working[key], targetValue, 0.5)) {
+	// Half a unit is close enough for a percentage or a volume, but is a big difference in pH
+	if (!isClose(working[key], targetValue, key === 'pH' ? 0.05 : 0.5)) {
 		rollbar.error(
 			`Solver did not return expected value for ${key}: expected ${targetValue}, got ${working[key]}`,
 			mixture.serialize(),
 		);
-		throw new Error(`Unable to solve for ${key} = ${targetValue}`);
+		throw new UnsolvableError(`Unable to solve for ${key} = ${targetValue}`);
 	}
 
 	return working;
