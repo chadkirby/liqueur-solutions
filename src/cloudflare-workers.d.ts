@@ -1,4 +1,4 @@
-/** Bindings configured in wrangler.jsonc. */
+/** Bindings configured in cloudflare.config.ts. */
 declare module 'cloudflare:workers' {
 	export const env: {
 		/** D1 database for mixture files */
