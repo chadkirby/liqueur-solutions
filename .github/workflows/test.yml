@@ -9,6 +9,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     environment: Preview
+    # Has the browsers and their system libraries. Keep the version in step with @playwright/test
+    # in pnpm-lock.yaml: Playwright says so if they differ.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
+      options: --user 1001
     # Environment variables available to all steps in this job
     env:
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
@@ -41,28 +46,12 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Build
-        run: pnpm build
-
       - name: Type check
         run: pnpm check
 
       - name: Unit tests
         run: pnpm vitest run
 
-      - name: Get Playwright version
-        id: playwright
-        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-webkit-${{ steps.playwright.outputs.version }}
-
-      # Skips the browser download on a cache hit. System libraries aren't cached, so they always install.
-      - name: Install Playwright
-        run: pnpm exec playwright install --with-deps chromium webkit
-
+      # Builds the app first, then runs the tests against that build (webServer in playwright.config.ts)
       - name: Browser tests
         run: pnpm test
