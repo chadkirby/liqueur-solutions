@@ -28,6 +28,7 @@ import {
 	isSubstanceData,
 	type IngredientItemData,
 } from './data-format.js';
+import { reconnectIngredients } from './reconnect-ingredients.js';
 import { UnsolvableError } from './unreachable-target.js';
 
 export type MixtureEditKeys = 'brix' | 'abv' | 'volume' | 'mass' | 'pH';
@@ -46,7 +47,17 @@ export type MappedSubstance = {
 };
 
 export class Mixture implements CommonComponent {
-	static deserialize(rootMixtureId: string, ingredientData: IngredientItemData[]) {
+	static deserialize(rootMixtureId: string, ingredientData: IngredientItemData[]): Mixture {
+		try {
+			return Mixture.build(rootMixtureId, ingredientData);
+		} catch (error) {
+			const reconnected = reconnectIngredients(rootMixtureId, ingredientData);
+			if (!reconnected) throw error;
+			return Mixture.build(rootMixtureId, reconnected);
+		}
+	}
+
+	private static build(rootMixtureId: string, ingredientData: IngredientItemData[]): Mixture {
 		const ingredients: Array<InMemoryIngredient> = [];
 
 		const db = new Map(ingredientData.map(({ id, item }) => [id, item]));
@@ -62,7 +73,7 @@ export class Mixture implements CommonComponent {
 
 			const item = isSubstanceData(data)
 				? SubstanceComponent.fromStorageData(data)
-				: Mixture.deserialize(id, ingredientData);
+				: Mixture.build(id, ingredientData);
 
 			ingredients.push({
 				id,
