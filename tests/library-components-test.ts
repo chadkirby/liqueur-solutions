@@ -38,7 +38,7 @@ test('can add a saved mixture while editing a mixture inside another', async ({ 
 	await expect(page.getByRole('dialog', { name: 'Add an ingredient' })).toHaveCount(1);
 	await page.getByRole('button', { name: 'Saved mixture' }).click();
 	const drawer = page.getByRole('dialog', { name: 'Add a mixture' });
-	const row = drawer.getByTestId('mixture-row').filter({ hasNotText: 'open now' });
+	const row = drawer.getByTestId('mixture-row').filter({ hasNotText: 'Open now' });
 	await row.getByRole('button').last().click();
 
 	await expect(drawer).toBeHidden();

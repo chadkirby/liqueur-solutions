@@ -93,7 +93,7 @@
 					<div
 						{...props}
 						transition:fly={{ y: 200, duration: 200 }}
-						class="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-4 pb-6 outline-hidden"
+						class="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-4 pb-6 outline-hidden lg:inset-0 lg:m-auto lg:h-fit lg:max-w-xl lg:rounded-2xl"
 					>
 						<div class="mb-3 flex items-center justify-between">
 							<Dialog.Title class="text-lg font-semibold text-primary-900">

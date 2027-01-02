@@ -9,8 +9,6 @@
 		RedoOutline,
 		UndoOutline,
 	} from 'flowbite-svelte-icons';
-	import FilesDrawer from './FilesDrawer.svelte';
-	import ShareModal from './ShareModal.svelte';
 
 	interface Props {
 		mixtureStore: MixtureStore;
@@ -83,9 +81,6 @@
 		Icon: ArrowUpFromBracketOutline,
 	})}
 </nav>
-
-<FilesDrawer {mixtureStore} />
-<ShareModal {mixtureStore} />
 
 <style>
 	@media print {

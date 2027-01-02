@@ -24,6 +24,7 @@
 	import { resolveRelativeUrl } from '#lib/utils.js';
 
 	import { persistenceContext } from '#lib/persistence.js';
+	import { wideScreen } from '#lib/wide-screen.js';
 
 	const [commit, commitTime] = version.split(' ');
 	const versionDate = new Date(commitTime).toLocaleString(navigator.language, {
@@ -39,10 +40,14 @@
 
 	let search = $state('');
 	$effect(() => {
-		if (!filesDrawer.isOpen) search = '';
+		// Start over whenever the drawer opens or closes
+		void filesDrawer.isOpen;
+		search = '';
 	});
 	// The list is also where a mixture is picked to add to another one
-	let isPicking = $derived(filesDrawer.parentId !== null);
+	let isPickingInDrawer = $derived(filesDrawer.parentId !== null);
+	// On wide screens the list is always there, so the drawer is only for picking
+	let isDrawerOpen = $derived(filesDrawer.isOpen && (isPickingInDrawer || !wideScreen.current));
 
 	function findMixtures(starred: boolean) {
 		const found = persistenceContext.mixtureFiles?.find({ starred }, { sort: { updated: -1 } });
@@ -197,7 +202,7 @@
 		'cursor-pointer px-4 py-2.5 text-primary-900 outline-hidden data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:bg-primary-100';
 </script>
 
-{#snippet fileRow({ id, name, summary, updated, starred }: FileRow)}
+{#snippet fileRow({ id, name, summary, updated, starred }: FileRow, isPicking: boolean)}
 	{@const isCurrent = id === mixtureStore.storeId}
 	<li class="flex items-center border-b border-primary-200 bg-white" data-testid="mixture-row">
 		<button
@@ -216,7 +221,7 @@
 		{#snippet nameAndSummary()}
 			<span class="block truncate font-semibold text-primary-900">{name}</span>
 			<span class="block truncate text-[13px] text-primary-600">
-				{summary} · {isCurrent ? 'open now' : describeDay(updated)}
+				{isCurrent ? `Open now · ${summary}` : `${summary} · ${describeDay(updated)}`}
 			</span>
 		{/snippet}
 		{#if isPicking}
@@ -285,7 +290,7 @@
 	</li>
 {/snippet}
 
-{#snippet section(title: string, note: string, files: FileRow[])}
+{#snippet section(title: string, note: string, files: FileRow[], isPicking: boolean)}
 	{#if files.length}
 		<section aria-label={title}>
 			<h3 class="px-3.5 pb-1.5 pt-3 text-[13px] text-primary-600">
@@ -294,7 +299,7 @@
 			</h3>
 			<ul class="border-t border-primary-200">
 				{#each files as file (file.id)}
-					{@render fileRow(file)}
+					{@render fileRow(file, isPicking)}
 				{/each}
 			</ul>
 		</section>
@@ -317,7 +322,55 @@
 	{/if}
 {/snippet}
 
-<Dialog.Root bind:open={filesDrawer.isOpen}>
+{#snippet list(isPicking: boolean)}
+	<div class="flex-1 overflow-y-auto pb-6">
+		<input
+			type="search"
+			aria-label="Search mixtures"
+			placeholder="Search mixtures"
+			bind:value={search}
+			class="mx-3.5 mt-2.5 block h-10 w-[calc(100%-1.75rem)] rounded-lg border border-primary-300 px-3 text-base outline-hidden focus:ring-2 focus:ring-blue-200"
+		/>
+		{@render section('Saved', '', savedFiles, isPicking)}
+		{@render section('Recent', '· deleted after 30 days unless saved', recentFiles, isPicking)}
+		{#if !savedFiles.length && !recentFiles.length}
+			<p class="px-3.5 py-6 text-center text-primary-600">
+				{search ? `Nothing matches “${search}”.` : 'No mixtures yet.'}
+			</p>
+		{/if}
+		{#if !isPicking}
+			<div class="mt-6 flex flex-col gap-4 px-3.5">
+				<Button class="bg-white px-2 py-2 text-primary-700" onclick={handleExport}>
+					Export saved mixtures
+				</Button>
+				<label class="text-[13px] text-primary-600">
+					Import mixtures
+					<input
+						type="file"
+						bind:files={importFiles}
+						class="mt-1 block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:mr-1 file:cursor-pointer file:border file:border-solid file:border-gray-500 file:bg-[#efefef] file:px-1.5 file:py-0.5"
+					/>
+				</label>
+				<p class="text-xs text-primary-600" data-testid="app-version">
+					Version {versionDate} ({commit})
+				</p>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet newButton()}
+	<button
+		id="new-button"
+		type="button"
+		onclick={() => openFile(null)}
+		class="flex h-8 items-center gap-1 rounded-full border border-primary-300 px-3 text-[13px] text-primary-800"
+	>
+		<PlusOutline size="sm" /> New
+	</button>
+{/snippet}
+
+<Dialog.Root bind:open={() => isDrawerOpen, (open) => (filesDrawer.isOpen = open)}>
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-50 bg-primary-900/30" />
 		<Dialog.Content forceMount bind:ref={dialogElement} onOpenAutoFocus={focusDialog}>
@@ -333,18 +386,9 @@
 								level={2}
 								class="flex-1 truncate text-[17px] font-bold text-primary-900"
 							>
-								{isPicking ? 'Add a mixture' : 'Mixtures'}
+								{isPickingInDrawer ? 'Add a mixture' : 'Mixtures'}
 							</Dialog.Title>
-							{#if !isPicking}
-								<button
-									id="new-button"
-									type="button"
-									onclick={() => openFile(null)}
-									class="flex h-8 items-center gap-1 rounded-full border border-primary-300 px-3 text-[13px] text-primary-800"
-								>
-									<PlusOutline size="sm" /> New
-								</button>
-							{/if}
+							{#if !isPickingInDrawer}{@render newButton()}{/if}
 							<Dialog.Close
 								aria-label="Close"
 								class="-mr-2 flex h-11 w-11 items-center justify-center text-primary-700"
@@ -352,40 +396,7 @@
 								<CloseIcon />
 							</Dialog.Close>
 						</div>
-						<div class="flex-1 overflow-y-auto pb-6">
-							<input
-								type="search"
-								aria-label="Search mixtures"
-								placeholder="Search mixtures"
-								bind:value={search}
-								class="mx-3.5 mt-2.5 block h-10 w-[calc(100%-1.75rem)] rounded-lg border border-primary-300 px-3 text-base outline-hidden focus:ring-2 focus:ring-blue-200"
-							/>
-							{@render section('Saved', '', savedFiles)}
-							{@render section('Recent', '· deleted after 30 days unless saved', recentFiles)}
-							{#if !savedFiles.length && !recentFiles.length}
-								<p class="px-3.5 py-6 text-center text-primary-600">
-									{search ? `Nothing matches “${search}”.` : 'No mixtures yet.'}
-								</p>
-							{/if}
-							{#if !isPicking}
-								<div class="mt-6 flex flex-col gap-4 px-3.5">
-									<Button class="bg-white px-2 py-2 text-primary-700" onclick={handleExport}>
-										Export saved mixtures
-									</Button>
-									<label class="text-[13px] text-primary-600">
-										Import mixtures
-										<input
-											type="file"
-											bind:files={importFiles}
-											class="mt-1 block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:mr-1 file:cursor-pointer file:border file:border-solid file:border-gray-500 file:bg-[#efefef] file:px-1.5 file:py-0.5"
-										/>
-									</label>
-									<p class="text-xs text-primary-600" data-testid="app-version">
-										Version {versionDate} ({commit})
-									</p>
-								</div>
-							{/if}
-						</div>
+						{@render list(isPickingInDrawer)}
 						<div class="absolute inset-x-3.5 bottom-3.5">{@render messageBar()}</div>
 					</div>
 				{/if}
@@ -394,7 +405,21 @@
 	</Dialog.Portal>
 </Dialog.Root>
 
-<!-- The message stays when the list closes, above the bottom bar -->
-{#if !filesDrawer.isOpen}
+{#if wideScreen.current}
+	<aside
+		aria-label="Mixtures"
+		class="sticky top-0 flex h-dvh flex-col border-r border-primary-200 bg-primary-50"
+	>
+		<div class="flex h-11 shrink-0 items-center justify-between bg-white px-3.5">
+			<h2 class="text-[17px] font-bold text-primary-900">Mixtures</h2>
+			{@render newButton()}
+		</div>
+		{@render list(false)}
+		{#if !isDrawerOpen}
+			<div class="absolute inset-x-3.5 bottom-3.5">{@render messageBar()}</div>
+		{/if}
+	</aside>
+{:else if !isDrawerOpen}
+	<!-- The message stays when the list closes, above the bottom bar -->
 	<div class="fixed inset-x-3.5 bottom-20 z-30 mx-auto max-w-sm">{@render messageBar()}</div>
 {/if}

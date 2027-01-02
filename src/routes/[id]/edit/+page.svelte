@@ -2,6 +2,10 @@
 	import { getTotals } from '#lib/utils.js';
 	import MixtureList from '../../../components/MixtureList.svelte';
 	import BottomNav from '../../../components/nav/BottomNav.svelte';
+	import FilesDrawer from '../../../components/nav/FilesDrawer.svelte';
+	import ShareModal from '../../../components/nav/ShareModal.svelte';
+	import TotalsPanel from '../../../components/TotalsPanel.svelte';
+	import { wideScreen } from '#lib/wide-screen.js';
 	import { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { page } from '$app/state';
 
@@ -185,7 +189,14 @@
 	<title>{mixtureName ? `${mixtureName} – Liqueur Solutions` : 'Loading…'}</title>
 </svelte:head>
 
-<div class="mx-auto min-h-dvh max-w-2xl bg-primary-50 font-sans">
+<div
+	class={[
+		'mx-auto min-h-dvh bg-primary-50 font-sans',
+		wideScreen.current && mixtureStore && persistenceReady
+			? 'grid max-w-[1400px] grid-cols-[280px_minmax(0,1fr)_280px]'
+			: 'max-w-2xl',
+	]}
+>
 	{#if !persistenceReady}
 		<div class="p-4 text-gray-600">Loading mixture…</div>
 	{:else if error}
@@ -194,7 +205,13 @@
 			<a href="/new" class="text-blue-600 hover:underline">Create a new mixture</a>
 		</div>
 	{:else if mixtureStore}
+		<FilesDrawer {mixtureStore} />
 		<MixtureList {mixtureStore} bind:isAdding />
-		<BottomNav {mixtureStore} onAdd={() => (isAdding = true)} />
+		{#if wideScreen.current}
+			<TotalsPanel {mixtureStore} />
+		{:else}
+			<BottomNav {mixtureStore} onAdd={() => (isAdding = true)} />
+		{/if}
+		<ShareModal {mixtureStore} />
 	{/if}
 </div>

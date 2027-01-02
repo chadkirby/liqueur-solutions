@@ -25,7 +25,7 @@ test('tapping a mixture opens it, and the keyboard only acts when pressed', asyn
 	const first = await newMixture(page, 'Limoncello');
 	const second = await newMixture(page, 'Falernum');
 	await openList(page);
-	await expect(row(page, 'Falernum')).toContainText('open now');
+	await expect(row(page, 'Falernum')).toContainText('Open now');
 	await expect(row(page, 'Limoncello')).toContainText('27% ABV, 11% sweet · today');
 
 	await page.getByRole('button', { name: 'Save Limoncello' }).focus();

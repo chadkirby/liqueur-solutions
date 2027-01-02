@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { StarOutline, StarSolid } from 'flowbite-svelte-icons';
+	import {
+		ArrowUpFromBracketOutline,
+		PlusOutline,
+		RedoOutline,
+		StarOutline,
+		StarSolid,
+		UndoOutline,
+	} from 'flowbite-svelte-icons';
 	import debounce from 'lodash.debounce';
 
 	import type { ChangeEventHandler } from 'svelte/elements';
@@ -9,6 +16,8 @@
 	import AuthButtons from './AuthButtons.svelte';
 	import TotalsBar from './TotalsBar.svelte';
 	import { persistenceContext } from '#lib/persistence.js';
+	import { shareModal } from '#lib/share-modal-store.svelte.ts';
+	import { wideScreen } from '#lib/wide-screen.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;
@@ -37,6 +46,27 @@
 	}
 </script>
 
+<!-- On wide screens, these are here instead of in the bar at the bottom -->
+{#snippet iconButton(
+	id: string,
+	label: string,
+	Icon: typeof UndoOutline,
+	onclick: () => void,
+	disabled = false,
+)}
+	<button
+		{id}
+		type="button"
+		aria-label={label}
+		title={label}
+		{disabled}
+		{onclick}
+		class="flex h-8 w-9 shrink-0 items-center justify-center rounded-full border border-primary-300 bg-white text-primary-800 disabled:text-primary-400"
+	>
+		<Icon size="sm" />
+	</button>
+{/snippet}
+
 <main class="pb-20" data-testid="mixture-list">
 	<header class="sticky top-0 z-20">
 		<section class="flex items-center gap-x-2 bg-white px-2.5 py-1.5">
@@ -60,12 +90,42 @@
 					<StarOutline size="sm" id="unsaved-star" /> Save
 				{/if}
 			</button>
-			<AuthButtons />
+			{#if wideScreen.current}
+				{@render iconButton(
+					'undo-button',
+					'Undo',
+					UndoOutline,
+					() => mixtureStore.undo(),
+					mixtureStore.undoCount === 0,
+				)}
+				{@render iconButton(
+					'redo-button',
+					'Redo',
+					RedoOutline,
+					() => mixtureStore.redo(),
+					mixtureStore.redoCount === 0,
+				)}
+				{@render iconButton('share-button', 'Share', ArrowUpFromBracketOutline, shareModal.open)}
+			{:else}
+				<AuthButtons />
+			{/if}
 		</section>
-		<TotalsBar {mixtureStore} mixture={mixtureStore.mixture} />
+		{#if !wideScreen.current}
+			<TotalsBar {mixtureStore} mixture={mixtureStore.mixture} />
+		{/if}
 	</header>
 
 	<MixtureAccordion {mixtureStore} id={mixtureStore.mixture.id} bind:isAdding />
+	{#if wideScreen.current}
+		<button
+			id="add-button"
+			type="button"
+			onclick={() => (isAdding = true)}
+			class="m-2.5 flex h-9 items-center gap-1 rounded-full bg-primary-800 pl-3 pr-4 text-sm text-white"
+		>
+			<PlusOutline size="sm" /> Add ingredient
+		</button>
+	{/if}
 </main>
 
 <style>

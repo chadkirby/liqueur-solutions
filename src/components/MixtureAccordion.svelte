@@ -173,7 +173,9 @@
 										class="mb-2.5 mt-0.5 h-10 bg-white px-2.5 text-base"
 										oninput={(e) => mixtureStore.updateComponentName(id, e.currentTarget.value)}
 									/>
-									<div class="grid grid-cols-3 gap-x-2 gap-y-2 sm:grid-cols-5">
+									<div
+										class="grid grid-cols-3 gap-x-2 gap-y-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5"
+									>
 										{@render details(ingredient, mass, mixture.getIngredientVolume(id))}
 									</div>
 									<div class="mt-3 flex gap-2">
