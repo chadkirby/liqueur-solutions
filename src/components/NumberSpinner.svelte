@@ -1,7 +1,8 @@
 <!-- NumberSpinner.svelte -->
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { digitsForDisplay } from '#lib/utils.js';
+	import { UnreachableTargetError } from '#lib/unreachable-target.js';
 
 	interface Props {
 		value: number;
@@ -43,6 +44,22 @@
 	);
 	let input: HTMLInputElement | null = $state(null);
 
+	// Why the last change couldn't be made
+	let problem = $state('');
+	let problemTimer: ReturnType<typeof setTimeout> | undefined;
+	function showProblem(message: string) {
+		clearTimeout(problemTimer);
+		problem = message;
+		if (message) problemTimer = setTimeout(() => (problem = ''), 6000);
+	}
+	onDestroy(() => clearTimeout(problemTimer));
+
+	// Keep the message on screen when its field is near the right edge
+	function keepOnScreen(node: HTMLElement) {
+		const overflow = node.getBoundingClientRect().right + 8 - document.documentElement.clientWidth;
+		if (overflow > 0) node.style.left = `${-overflow}px`;
+	}
+
 	// Handle keyboard input
 	function handleKeyDown(e: KeyboardEvent) {
 		const { key, metaKey } = e;
@@ -61,11 +78,11 @@
 		} else if (key === 'ArrowUp') {
 			if (isKeyboardEditing) finishEditing();
 			e.preventDefault();
-			value = increment();
+			attempt(increment);
 		} else if (key === 'ArrowDown') {
 			if (isKeyboardEditing) finishEditing();
 			e.preventDefault();
-			value = decrement();
+			attempt(decrement);
 		} else if (!metaKey && /^[^\d.]$/.test(key)) {
 			// ignore non-numeric keys
 			e.preventDefault();
@@ -80,6 +97,7 @@
 		e.preventDefault();
 		e.stopPropagation();
 		isKeyboardEditing = true;
+		showProblem('');
 		// Select the entire input value
 		setTimeout(() => input?.select(), 1);
 	}
@@ -122,11 +140,7 @@
 			const diff = touchStartY - touchY;
 
 			if (Math.abs(diff) > 10) {
-				if (diff > 0) {
-					value = increment();
-				} else {
-					value = decrement();
-				}
+				attempt(diff > 0 ? increment : decrement);
 				touchStartY = touchY;
 			}
 		}
@@ -163,24 +177,27 @@
 		// Clamp the value between min and max
 		const clampedValue = clamp(newValue);
 		if (clampedValue !== value) {
-			const newVal = changeValue(clampedValue);
-			value = newVal;
-			return newVal;
+			return attempt(() => set(clampedValue));
 		}
 		return value;
 	}
 
-	function changeValue(v: number): number {
+	/** Make a change. If it can't be made, keep the value as it was and say why. */
+	function attempt(change: () => number): number {
 		try {
-			value = set(v);
+			value = change();
+			showProblem('');
 		} catch (e) {
-			// can't always set the requested value
+			showProblem(e instanceof UnreachableTargetError ? e.message : 'Can’t set that value.');
 		}
 		return value;
 	}
 </script>
 
-<div id={divId} class="flex items-center whitespace-nowrap font-mono leading-[18px] {classProp}">
+<div
+	id={divId}
+	class="relative flex items-center whitespace-nowrap font-mono leading-[18px] {classProp}"
+>
 	<input
 		bind:this={input}
 		use:touchHandler
@@ -200,4 +217,15 @@
 				{isKeyboardEditing ? 'text-center' : 'text-right'}
 			"
 	/><span class="ml-0.5 text-xs w-5">{unitSuffix}</span>
+	{#if problem}
+		{#key problem}
+			<span
+				use:keepOnScreen
+				role="alert"
+				class="absolute left-0 top-full z-20 mt-1 w-max max-w-52 whitespace-normal rounded-md bg-primary-800 px-2 py-1.5 text-left font-sans text-sm font-normal text-white shadow-lg"
+			>
+				{problem}
+			</span>
+		{/key}
+	{/if}
 </div>

@@ -98,7 +98,7 @@
 		return isMixture(thing.item) && _isCitrusMixture(thing.item);
 	}
 	function isSaltIngredient(thing: InMemoryIngredient): thing is InMemorySubstance {
-		return isSubstance(thing) && isSaltId(thing.substanceId);
+		return isSubstance(thing.item) && isSaltId(thing.item.substanceId);
 	}
 </script>
 

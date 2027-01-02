@@ -38,6 +38,7 @@ import {
 	type CitrusJuiceName,
 } from './ingredients/citrus-ids.js';
 import { rollbar } from './rollbar.js';
+import { describeUnreachable, UnreachableTargetError } from './unreachable-target.js';
 
 // exported for testing
 export type MixtureStoreData = {
@@ -159,9 +160,10 @@ export class MixtureStore {
 		updater: Updater<MixtureStoreData>;
 		undoer: Updater<MixtureStoreData>;
 	}) {
-		this.undoRedo.push(undoKey, undoer, updater);
 		const snapshot = this.snapshot();
 		const newData = updater(snapshot);
+		// An update that throws changes nothing, so there's nothing to undo
+		this.undoRedo.push(undoKey, undoer, updater);
 		if (newData.mixture.isValid) {
 			newData.totals = getTotals(newData.mixture);
 			newData.ingredientHash = newData.mixture.getIngredientHash(newData.name);
@@ -355,6 +357,17 @@ export class MixtureStore {
 		return value;
 	}
 
+	/** Make a change, and if it can't be made, throw an error that tells the user why. */
+	private explainFailure<T>(id: string, key: EditableProperty, target: number, change: () => T): T {
+		try {
+			return change();
+		} catch (cause) {
+			const mixture = this.findMixture(id);
+			if (!mixture) throw cause;
+			throw new UnreachableTargetError(describeUnreachable(mixture, key, target), { cause });
+		}
+	}
+
 	setVolume(id: string, newVolume: number, undoKey = `setVolume-${id}`): number {
 		const originalVolume = this.get('volume', id);
 		if (id === 'totals') {
@@ -362,7 +375,7 @@ export class MixtureStore {
 		}
 		const mx = this._data.mixture;
 		if (id === mx.id) {
-			this.solveTotal('volume', newVolume);
+			this.explainFailure(id, 'volume', newVolume, () => this.solveTotal('volume', newVolume));
 			return newVolume;
 		}
 		const makeUpdater = (targetVolume: number) => {
@@ -394,7 +407,7 @@ export class MixtureStore {
 		}
 		const mx = this._data.mixture;
 		if (id === mx.id) {
-			this.solveTotal('abv', newAbv);
+			this.explainFailure(id, 'abv', newAbv, () => this.solveTotal('abv', newAbv));
 			return this._data.totals.abv;
 		}
 		const originalAbv = this.get('abv', id);
@@ -435,7 +448,9 @@ export class MixtureStore {
 				return data;
 			};
 		};
-		this.update({ undoKey, updater: makeUpdater(newAbv), undoer: makeUpdater(originalAbv) });
+		this.explainFailure(id, 'abv', newAbv, () =>
+			this.update({ undoKey, updater: makeUpdater(newAbv), undoer: makeUpdater(originalAbv) }),
+		);
 		return newAbv;
 	}
 
@@ -464,7 +479,7 @@ export class MixtureStore {
 		}
 		const mx = this._data.mixture;
 		if (componentId === mx.id) {
-			this.solveTotal('brix', newBrix);
+			this.explainFailure(componentId, 'brix', newBrix, () => this.solveTotal('brix', newBrix));
 			return this._data.totals.brix;
 		}
 		const originalBrix = this.get('brix', componentId);
@@ -488,7 +503,9 @@ export class MixtureStore {
 				return data;
 			};
 		};
-		this.update({ undoKey, updater: makeUpdater(newBrix), undoer: makeUpdater(originalBrix) });
+		this.explainFailure(componentId, 'brix', newBrix, () =>
+			this.update({ undoKey, updater: makeUpdater(newBrix), undoer: makeUpdater(originalBrix) }),
+		);
 		return newBrix;
 	}
 
@@ -498,7 +515,7 @@ export class MixtureStore {
 		}
 		const mx = this._data.mixture;
 		if (componentId === mx.id) {
-			this.solveTotal('pH', newPH);
+			this.explainFailure(componentId, 'pH', newPH, () => this.solveTotal('pH', newPH));
 			return this._data.totals.pH;
 		}
 		const originalPH = this.get('pH', componentId);
@@ -521,7 +538,9 @@ export class MixtureStore {
 				return data;
 			};
 		};
-		this.update({ undoKey, updater: makeUpdater(newPH), undoer: makeUpdater(originalPH) });
+		this.explainFailure(componentId, 'pH', newPH, () =>
+			this.update({ undoKey, updater: makeUpdater(newPH), undoer: makeUpdater(originalPH) }),
+		);
 		return newPH;
 	}
 
@@ -768,7 +787,7 @@ function solveTotal(mixture: Mixture, key: keyof SolverTarget, targetValue: numb
 	if (!working.isValid) {
 		throw new Error(`Invalid solution for ${key} = ${targetValue}`);
 	}
-	if (working[key].toFixed() !== targetValue.toFixed()) {
+	if (!isClose(working[key], targetValue, 0.5)) {
 		rollbar.error(
 			`Solver did not return expected value for ${key}: expected ${targetValue}, got ${working[key]}`,
 			mixture.serialize(),

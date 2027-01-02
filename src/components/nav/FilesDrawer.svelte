@@ -253,7 +253,6 @@
 						<Button
 							id={domIdFor('remove', id)}
 							onclick={() => removeItem(id)}
-							onkeydown={goToFile(id)}
 							disabled={isCurrent}
 							class="px-1.5 text-primary-600 dark:text-primary-400"
 						>
@@ -264,7 +263,6 @@
 						<Button
 							id={domIdFor('open', id)}
 							onclick={goToFile(id)}
-							onkeydown={goToFile(id)}
 							disabled={isCurrent}
 							class="px-1.5 text-primary-600 dark:text-primary-400"
 						>
@@ -275,7 +273,6 @@
 						<Button
 							id={domIdFor('add', id)}
 							onclick={addToMixture(id, name)}
-							onkeydown={addToMixture(id, name)}
 							disabled={isCurrent}
 							class="px-1.5 text-primary-600 dark:text-primary-400"
 						>
