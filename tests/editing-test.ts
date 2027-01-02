@@ -70,7 +70,10 @@ test('undo brings back a removed ingredient, and takes away an added one', async
 	const undo = page.getByRole('button', { name: 'Undo' });
 	await expect(ingredients).toHaveCount(3);
 	await page.getByRole('button', { name: /^Details of Spirit/ }).click();
-	await page.getByTestId('remove-button').first().click();
+	// A click while the details are still sliding open can miss the button
+	const remove = page.getByTestId('remove-button').first();
+	await expect(remove).toBeInViewport({ ratio: 1 });
+	await remove.click();
 	await expect(ingredients).toHaveCount(2);
 	await undo.click();
 	await expect(ingredients).toHaveCount(3);

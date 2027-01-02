@@ -21,6 +21,14 @@ test('the mixtures, the editor and the totals are side by side', async ({ page }
 	expect(middle!.x + middle!.width).toBeLessThanOrEqual(right!.x);
 });
 
+test('the columns go to the edges of a big window', async ({ page }) => {
+	await page.setViewportSize({ width: 1920, height: 1000 });
+	const list = await page.getByRole('complementary', { name: 'Mixtures' }).boundingBox();
+	const totals = await page.getByRole('complementary', { name: 'Totals' }).boundingBox();
+	expect(list!.x).toBe(0);
+	expect(totals!.x + totals!.width).toBe(1920);
+});
+
 test('totals can be changed in the column, and undone from the top', async ({ page }) => {
 	const volume = page.getByRole('textbox', { name: 'Total volume' });
 	const before = await volume.inputValue();

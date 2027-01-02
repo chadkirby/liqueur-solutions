@@ -37,7 +37,10 @@
 	let isWeighed = $derived(kind === 'sweetener' || kind === 'acid' || kind === 'salt');
 </script>
 
-<div class="grid grid-cols-[minmax(70px,88fr)_minmax(102px,112fr)_minmax(0,134fr)] gap-x-1.5">
+<!-- On a big screen, the fields stay close together instead of filling the row -->
+<div
+	class="grid max-w-2xl grid-cols-[minmax(70px,88fr)_minmax(102px,112fr)_minmax(0,134fr)] gap-x-1.5"
+>
 	<div class="min-w-0">
 		{#if isWeighed}
 			<MassSpinner

@@ -193,7 +193,7 @@
 	class={[
 		'mx-auto min-h-dvh bg-primary-50 font-sans',
 		wideScreen.current && mixtureStore && persistenceReady
-			? 'grid max-w-[1400px] grid-cols-[280px_minmax(0,1fr)_280px]'
+			? 'grid grid-cols-[clamp(280px,22vw,360px)_minmax(0,1fr)_clamp(280px,22vw,360px)]'
 			: 'max-w-2xl',
 	]}
 >
