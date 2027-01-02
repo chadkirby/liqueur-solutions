@@ -34,10 +34,12 @@ Cloudflare builds every push through Workers Builds. Its settings are in the das
 - **Preview command:** `pnpm exec cf previews deploy`, with preview builds turned on
 - **Build variables:** none. `PUBLIC_CLERK_PUBLISHABLE_KEY` must not be set here, because it would override both values in `cloudflare.config.ts`.
 
-Deploys keep the Worker's `CLERK_SECRET_KEY`. To set or change it, deploy from Infisical, which sends the key without writing it to a file:
+Merging to `main` is how the live site gets deployed. Don't run `cf deploy` by hand: it replaces the live site with whatever branch is checked out.
+
+Deploys keep the Worker's `CLERK_SECRET_KEY`. To change it, update it in Infisical, then send it to the Worker:
 
 ```bash
-infisical run --env=prod -- sh -c 'echo "CLERK_SECRET_KEY=$CLERK_SECRET_KEY" | pnpm exec cf deploy --secrets-file /dev/stdin'
+infisical run --env=prod -- sh -c 'pnpm exec cf workers secrets update CLERK_SECRET_KEY --worker liqueur-solutions --type secret_text --text "$CLERK_SECRET_KEY"'
 ```
 
 Previews use the test key, set once in the dashboard under Settings, Variables and secrets, Previews Base.
