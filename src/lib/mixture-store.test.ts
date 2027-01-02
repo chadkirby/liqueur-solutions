@@ -382,6 +382,41 @@ describe('Mixture store solver', () => {
 	});
 });
 
+describe('dragging the totals', () => {
+	// Ingredients of a grapefruit super juice, which has a low pH and little sugar
+	function superJuice() {
+		const masses = {
+			water: 352.69,
+			'citric-acid': 18.02,
+			'sodium-citrate': 7.13,
+			sucrose: 12.67,
+		} as const;
+		const store = new MixtureStore();
+		for (const [id, mass] of Object.entries(masses)) {
+			const item = SubstanceComponent.new(id as keyof typeof masses);
+			store.addIngredientTo(null, { name: '', mass, item });
+		}
+		return store;
+	}
+
+	it.each([
+		['pH', { min: 0, max: 14 }],
+		['brix', { min: 0, max: 100 }],
+	] as const)('lowers and raises the %s a step at a time', (key, minMax) => {
+		const store = superJuice();
+		const { id } = store.mixture;
+		const start = store.mixture[key];
+		for (let i = 1; i <= 5; i++) {
+			store.decrement(key, id, minMax);
+			expect(store.mixture[key]).toBeCloseTo(start - i * 0.1, 3);
+		}
+		for (let i = 4; i >= 0; i--) {
+			store.increment(key, id, minMax);
+			expect(store.mixture[key]).toBeCloseTo(start - i * 0.1, 3);
+		}
+	});
+});
+
 describe('an ingredient of a mixture inside a mixture', () => {
 	it('can have its amount changed, and changed back', () => {
 		const store = new MixtureStore();
