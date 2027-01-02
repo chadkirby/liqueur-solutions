@@ -49,7 +49,9 @@
 
 	let altIndex = $state(0);
 
-	function rotateAlternates(count = 0) {
+	function rotateAlternates(event: MouseEvent) {
+		// The totals sit inside a header that opens and closes when it's clicked
+		event.stopPropagation();
 		altIndex = (altIndex + 1) % alternates.length;
 	}
 

@@ -1,12 +1,16 @@
 import { Mixture } from './mixture.js';
 
+/**
+ * Look in a mixture, and then in the mixtures inside it.
+ * @param getter returns false or -1, as the methods of Mixture do, if it isn't in that mixture
+ */
 export function deepGet(getter: (mx: Mixture) => number | false, mixture: Mixture): number | false {
 	const value = getter(mixture);
-	if (value !== false) return value;
+	if (value !== false && value !== -1) return value;
 	for (const { ingredient } of mixture.eachIngredient()) {
 		if (ingredient.item instanceof Mixture) {
 			const value = deepGet(getter, ingredient.item);
-			if (value !== false) return value;
+			if (value !== false && value !== -1) return value;
 		}
 	}
 	return false;

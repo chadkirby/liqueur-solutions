@@ -6,6 +6,7 @@ import type { SolverTarget } from './mixture-types.js';
 import { calculateAbvProportions } from './ingredients/density.js';
 import { getAcidBaseRole, type SubstanceId } from './ingredients/substances.js';
 import { getAcidBaseMolarity } from './ph-solver.js';
+import { UnsolvableError } from './unreachable-target.js';
 
 type IngredientClass = 'ethanol' | 'sweetener' | 'acid' | 'base' | 'water';
 
@@ -57,7 +58,7 @@ export function analyze(mixture: Mixture, targets: WorkingTarget): MixtureState 
 		throw new Error('Target pH must be between 0 and 1');
 	}
 	if (targets.volume === 0) {
-		throw new Error('Target volume must be greater than 0');
+		throw new UnsolvableError('Target volume must be greater than 0');
 	}
 
 	const { abv, brix, volume } = mixture;
@@ -245,13 +246,13 @@ function solveSpirit(mixture: Mixture, { abv, volume }: SolverTarget): Mixture |
 
 export function solver(mixture: Mixture, otargets: SolverTarget) {
 	if (otargets.abv !== null && (otargets.abv < 0 || otargets.abv > 100)) {
-		throw new Error('Target ABV must be between 0 and 100');
+		throw new UnsolvableError('Target ABV must be between 0 and 100');
 	}
 	if (otargets.brix !== null && (otargets.brix < 0 || otargets.brix > 100)) {
-		throw new Error('Target Brix must be between 0 and 100');
+		throw new UnsolvableError('Target Brix must be between 0 and 100');
 	}
 	if (otargets.pH !== null && (otargets.pH < 0 || otargets.pH > 14)) {
-		throw new Error('Target pH must be between 0 and 14');
+		throw new UnsolvableError('Target pH must be between 0 and 14');
 	}
 
 	if (otargets.brix === 0) {
@@ -346,7 +347,7 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
 			finalState: finalState,
 			mixture: mixture.serialize(),
 		});
-		throw new Error('Failed to converge');
+		throw new UnsolvableError('Failed to converge');
 	}
 	return finalState.mixture;
 }
@@ -357,7 +358,7 @@ export function solver(mixture: Mixture, otargets: SolverTarget) {
  */
 export function solveMassForVolume(mixture: Mixture, targetVolume: number, iteration = 0): number {
 	if (targetVolume <= 0) {
-		throw new Error('Target volume must be greater than 0');
+		throw new UnsolvableError('Target volume must be greater than 0');
 	}
 
 	const working = mixture.clone();
@@ -414,7 +415,7 @@ export function seek(
 		mixture = next;
 	}
 	if (options.throwOnFail) {
-		throw new Error(`Failed to converge: ${options.message}`);
+		throw new UnsolvableError(`Failed to converge: ${options.message}`);
 	}
 	return mixture;
 }

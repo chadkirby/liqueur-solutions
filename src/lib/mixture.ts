@@ -28,6 +28,7 @@ import {
 	isSubstanceData,
 	type IngredientItemData,
 } from './data-format.js';
+import { UnsolvableError } from './unreachable-target.js';
 
 export type MixtureEditKeys = 'brix' | 'abv' | 'volume' | 'mass' | 'pH';
 
@@ -565,7 +566,7 @@ export class Mixture implements CommonComponent {
 
 	setVolume(newVolume: number) {
 		if (newVolume < 0) {
-			throw new Error('Invalid volume');
+			throw new UnsolvableError('Invalid volume');
 		}
 		if (newVolume === 0) {
 			this.setIngredientMass(0);
@@ -573,12 +574,12 @@ export class Mixture implements CommonComponent {
 		}
 		const newMass = solveMassForVolume(this, newVolume);
 		if (newMass < 0) {
-			throw new Error('Invalid volume');
+			throw new UnsolvableError('Invalid volume');
 		}
 		if (this.setIngredientMass(newMass)) {
 			return this;
 		}
-		throw new Error("Can't set volume");
+		throw new UnsolvableError("Can't set volume");
 	}
 
 	getIngredientVolume(ingredientId: string): number | -1 {
@@ -598,7 +599,7 @@ export class Mixture implements CommonComponent {
 
 	setIngredientVolume(ingredientId: string, newVolume: number): boolean {
 		if (newVolume < 0) {
-			throw new Error('Invalid volume');
+			throw new UnsolvableError('Invalid volume');
 		}
 		const ingredient = this.getIngredient(ingredientId);
 		if (isSubstance(ingredient?.item)) {
@@ -612,7 +613,7 @@ export class Mixture implements CommonComponent {
 			// cases where the sub-mixture is an ethanol solution
 			const newMass = solveMassForVolume(ingredient.item, newVolume);
 			if (newMass < 0) {
-				throw new Error("Can't set ingredient volume");
+				throw new UnsolvableError("Can't set ingredient volume");
 			}
 			this.setIngredientMass(newMass, ingredientId);
 			return true;
@@ -700,7 +701,7 @@ export class Mixture implements CommonComponent {
 			return ingredient.item.brix;
 		}
 		if (ingredient) {
-			const mass = this.getIngredientMass(ingredientId);
+			const mass = this.getIngredientMass(ingredientId) || 1; // Sweetness doesn't depend on the mass
 			return (100 * ingredient.item.getEquivalentSugarMass(mass)) / mass;
 		}
 		return -1;
