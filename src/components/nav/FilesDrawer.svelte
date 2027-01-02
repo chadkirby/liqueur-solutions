@@ -9,6 +9,7 @@
 		StarOutline,
 	} from 'flowbite-svelte-icons';
 	import Portal from 'svelte-portal';
+	import { version } from '$app/env';
 	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
 	import { isStorageId, toStorageId, type StorageId } from '#lib/storage-id.js';
 	import { openFile, openFileInNewTab } from '#lib/open-file.js';
@@ -22,15 +23,21 @@
 
 	import { persistenceContext } from '#lib/persistence.js';
 
+	const [commit, commitTime] = version.split(' ');
+	const versionDate = new Date(commitTime).toLocaleString(navigator.language, {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+	});
+
 	interface Props {
 		mixtureStore: MixtureStore;
 	}
 
 	const tempFiles = $derived(
-		persistenceContext.mixtureFiles?.find({ starred: false }, { sort: { accessTime: -1 } }).fetch(),
+		persistenceContext.mixtureFiles?.find({ starred: false }, { sort: { updated: -1 } }).fetch(),
 	);
 	const starredFiles = $derived(
-		persistenceContext.mixtureFiles?.find({ starred: true }, { sort: { accessTime: -1 } }).fetch(),
+		persistenceContext.mixtureFiles?.find({ starred: true }, { sort: { updated: -1 } }).fetch(),
 	);
 
 	const { mixtureStore }: Props = $props();
@@ -291,6 +298,9 @@
 					<Helper>Import</Helper>
 					<Fileupload bind:files={importFiles} />
 				</section>
+				<p class="text-xs text-primary-600 dark:text-primary-400" data-testid="app-version">
+					Version {versionDate} ({commit})
+				</p>
 			</div>
 		</div>
 	</Drawer>
