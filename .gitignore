@@ -13,5 +13,5 @@ vite.config.ts.timestamp-*
 # Sentry Config File
 .env.sentry-build-plugin
 test-results
-.wrangler
+.cloudflare
 *.tsbuildinfo
