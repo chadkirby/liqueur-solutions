@@ -15,13 +15,13 @@ const TOLERANCE = 1e-4;
 /**
  * One goal for each target, scaled so that a miss of 1 matters about as much in any of them.
  */
-function getGoals(mixture: Mixture, targets: SolverTarget): Goal[] {
+function getGoals(mixture: Mixture, targets: SolverTarget, keepAcidity: boolean): Goal[] {
 	const goals: Goal[] = [
 		(mx) => mx.abv - targets.abv,
 		(mx) => mx.brix - targets.brix,
 		(mx) => 100 * Math.log(mx.volume / targets.volume),
 	];
-	if (!isSamePh(mixture, targets)) {
+	if (!keepAcidity) {
 		goals.push((mx) => 10 * (mx.pH - targets.pH));
 		return goals;
 	}
@@ -62,13 +62,17 @@ function getContribution(item: InMemoryIngredientItem, keepAcidity: boolean) {
  * Group the ingredients that do the same job, such as two sweeteners, so that they can be scaled
  * together and keep their proportions. Leaves out ingredients that there are none of, and ones
  * that don't contribute to any target, such as table salt.
+ *
+ * Anything with an acid or base in it stays in one group when we're keeping the same acidity, even
+ * if `share` is false. Trading juice or a salt for an acid would change the pH.
  */
-function groupIngredients(mixture: Mixture, keepAcidity: boolean): string[][] {
+function groupIngredients(mixture: Mixture, keepAcidity: boolean, share: boolean): string[][] {
 	const groups = new Map<string, string[]>();
 	for (const { ingredient, mass } of mixture.eachIngredient()) {
 		const contribution = getContribution(ingredient.item, keepAcidity);
 		if (!contribution || !mass) continue;
-		groups.set(contribution, [...(groups.get(contribution) ?? []), ingredient.id]);
+		const key = share || contribution === 'acidity' ? contribution : ingredient.id;
+		groups.set(key, [...(groups.get(key) ?? []), ingredient.id]);
 	}
 	return [...groups.values()];
 }
@@ -86,9 +90,20 @@ function groupIngredients(mixture: Mixture, keepAcidity: boolean): string[][] {
  * @returns null if it can't meet the goals
  */
 function scaleToGoals(start: Mixture, groups: string[][], goals: Goal[]): Mixture | null {
+	if (groups.length === 0) return null;
 	const maxSteps = 60;
 	const maxStepSize = 1.5;
 	const nudge = 1e-5;
+	// Give up after this many steps in a row that don't get closer by at least 1%
+	const maxStalledSteps = 8;
+	const minProgress = 0.99;
+	// Relative to the size of the responses. Keeps the equations solvable when goals overlap.
+	const damping = 1e-9;
+	// Mixtures treat anything below a microgram as none, and then it couldn't grow back
+	const minMass = 1.001e-6;
+	const minLogScales = groups.map((ids) =>
+		Math.log(minMass / Math.min(...ids.map((id) => start.getIngredientMass(id)))),
+	);
 
 	const working = start.clone();
 	const logScales = groups.map(() => 0);
@@ -105,11 +120,10 @@ function scaleToGoals(start: Mixture, groups: string[][], goals: Goal[]): Mixtur
 		const error = Math.max(...misses.map(Math.abs));
 		if (error < TOLERANCE) return working;
 		if (!Number.isFinite(error)) return null;
-		// Give up once it stops getting closer
-		if (error < bestError * 0.99) {
+		if (error < bestError * minProgress) {
 			bestError = error;
 			stepsSinceBest = 0;
-		} else if (++stepsSinceBest >= 8) {
+		} else if (++stepsSinceBest >= maxStalledSteps) {
 			return null;
 		}
 
@@ -126,7 +140,7 @@ function scaleToGoals(start: Mixture, groups: string[][], goals: Goal[]): Mixtur
 		// The smallest change x with responses · x = -misses is responsesᵀ · y, where
 		// (responses · responsesᵀ) · y = -misses
 		const products = responses.map((a, i) =>
-			responses.map((b, j) => dot(a, b) + (i === j ? 1e-9 : 0)),
+			responses.map((b, j) => dot(a, b) * (i === j ? 1 + damping : 1) + (i === j ? damping : 0)),
 		);
 		const weights = solveLinear(
 			products,
@@ -140,7 +154,7 @@ function scaleToGoals(start: Mixture, groups: string[][], goals: Goal[]): Mixtur
 		);
 		const limit = Math.min(1, maxStepSize / Math.max(...changes.map(Math.abs)));
 		changes.forEach((change, group) => {
-			logScales[group] += change * limit;
+			logScales[group] = Math.max(minLogScales[group], logScales[group] + change * limit);
 			setScale(group, logScales[group]);
 		});
 	}
@@ -216,35 +230,36 @@ function solveSpirit(mixture: Mixture, { abv, volume }: SolverTarget): Mixture |
 }
 
 export function solver(mixture: Mixture, otargets: SolverTarget) {
-	if (otargets.abv !== null && (otargets.abv < 0 || otargets.abv > 100)) {
+	// Written so that NaN is rejected too
+	if (!(otargets.abv >= 0 && otargets.abv <= 100)) {
 		throw new UnsolvableError('Target ABV must be between 0 and 100');
 	}
-	if (otargets.brix !== null && (otargets.brix < 0 || otargets.brix > 100)) {
+	if (!(otargets.brix >= 0 && otargets.brix <= 100)) {
 		throw new UnsolvableError('Target Brix must be between 0 and 100');
 	}
-	if (otargets.pH !== null && (otargets.pH < 0 || otargets.pH > 14)) {
+	if (!(otargets.pH >= 0 && otargets.pH <= 14)) {
 		throw new UnsolvableError('Target pH must be between 0 and 14');
 	}
-
-	if (!(otargets.volume > 0)) {
+	if (!(otargets.volume > 0 && otargets.volume < Infinity)) {
 		throw new UnsolvableError('Target volume must be greater than 0');
 	}
 
-	if (otargets.brix === 0 && isSamePh(mixture, otargets)) {
+	const keepAcidity = isSamePh(mixture, otargets);
+	if (otargets.brix === 0 && keepAcidity) {
 		const spirit = solveSpirit(mixture, otargets);
 		if (spirit) return spirit;
 	}
 
-	const goals = getGoals(mixture, otargets);
+	const goals = getGoals(mixture, otargets, keepAcidity);
 	// Start from the right volume, so that ingredients that don't contribute to the targets keep
 	// their concentration.
 	const start = mixture.clone().setVolume(otargets.volume);
-	const groups = groupIngredients(start, isSamePh(mixture, otargets));
-	const separate = groups.flat().map((id) => [id]);
+	const groups = groupIngredients(start, keepAcidity, true);
+	const separate = groupIngredients(start, keepAcidity, false);
 	const solution =
 		scaleToGoals(start, groups, goals) ??
 		// Scaling similar ingredients together may not be enough, e.g. with two spirits and no water
-		scaleToGoals(start, separate, goals) ??
+		(separate.length > groups.length ? scaleToGoals(start, separate, goals) : null) ??
 		// It may have started too far away, e.g. with much more acid than anything else
 		scaleToGoals(getNeutralStart(start, groups), groups, goals);
 	if (!solution) throw new UnsolvableError('Failed to converge');

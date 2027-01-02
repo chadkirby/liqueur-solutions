@@ -185,6 +185,31 @@ describe('a buffered ingredient alongside another acid', () => {
 	});
 });
 
+describe('when similar ingredients have to change separately', () => {
+	it.each<[string, SubstanceId[]]>([
+		['citric acid', ['citric-acid']],
+		['citric acid and its salt', ['citric-acid', 'sodium-citrate']],
+		['only the salt', ['sodium-citrate']],
+	])('does not trade lemon juice for %s', (_, acids) => {
+		const lemon = citrusFactory.lemon(60);
+		const mixture = new Mixture()
+			.addIngredient({ name: 'vodka', mass: 200, item: newSpirit(100, 40) })
+			.addIngredient({ name: 'grain alcohol', mass: 50, item: newSpirit(100, 95) })
+			.addIngredient({ name: 'sugar', mass: 80, item: SubstanceComponent.new('sucrose') })
+			.addIngredient({ name: 'lemon', mass: lemon.mass, item: lemon });
+		for (const id of acids) {
+			mixture.addIngredient({ id, name: id, mass: 3, item: SubstanceComponent.new(id) });
+		}
+		const edited = mixture.clone().setAbv(mixture.abv + 1)!;
+		expect(edited.abv).toBeCloseTo(mixture.abv + 1, 3);
+		const lemonScale = edited.getIngredientMass(lemon.id) / lemon.mass;
+		for (const id of acids) {
+			expect(edited.getIngredientMass(id) / 3).toBeCloseTo(lemonScale, 6);
+		}
+		expect(Math.abs(edited.pH - mixture.pH)).toBeLessThan(0.05);
+	});
+});
+
 describe('proportions', () => {
 	const makeMixture = (...ingredients: [name: string, mass: number, item: SolverItem][]) =>
 		new Mixture(
@@ -238,6 +263,7 @@ describe('proportions', () => {
 		const { volume, pH } = mixture;
 		const result = solver(mixture, { volume, abv: 50, brix: 0, pH });
 		expect(result.abv).toBeCloseTo(50, 3);
+		expect(result.volume).toBeCloseTo(volume, 3);
 		expect(massOf(result, 'vodka')).toBeGreaterThan(massOf(result, 'grain alcohol'));
 	});
 
@@ -318,11 +344,41 @@ describe('target pH range', () => {
 	it('solves for a pH above 7', () => {
 		const target = makeBase().pH + 0.1;
 		expect(target).toBeGreaterThan(7);
-		expect(solveForPh(target).pH).toBeCloseTo(target, 1);
+		expect(solveForPh(target).pH).toBeCloseTo(target, 3);
 	});
 
-	it.each([-0.1, 14.1])('rejects %f', (pH) => {
+	it.each([-0.1, 14.1, NaN])('rejects %f', (pH) => {
 		expect(() => solveForPh(pH)).toThrow('Target pH must be between 0 and 14');
+	});
+});
+
+describe('targets that make no sense', () => {
+	const mixture = new Mixture()
+		.addIngredient({ name: 'vodka', mass: 200, item: newSpirit(100, 40) })
+		.addIngredient({ name: 'sugar', mass: 50, item: SubstanceComponent.new('sucrose') });
+	const { abv, brix, pH, volume } = mixture;
+
+	it.each([
+		[{ volume: 0 }, 'Target volume must be greater than 0'],
+		[{ volume: -10 }, 'Target volume must be greater than 0'],
+		[{ volume: NaN }, 'Target volume must be greater than 0'],
+		[{ abv: 101 }, 'Target ABV must be between 0 and 100'],
+		[{ abv: NaN }, 'Target ABV must be between 0 and 100'],
+		[{ brix: -1 }, 'Target Brix must be between 0 and 100'],
+		[{ brix: NaN }, 'Target Brix must be between 0 and 100'],
+	])('rejects %o', (target, message) => {
+		expect(() => solver(mixture, { abv, brix, pH, volume, ...target })).toThrow(message);
+	});
+
+	it('rejects a mixture that has nothing to change', () => {
+		const salt = new Mixture().addIngredient({
+			name: 'salt',
+			mass: 10,
+			item: SubstanceComponent.new('sodium-chloride'),
+		});
+		expect(() => solver(salt, { abv: 10, brix: 0, pH: salt.pH, volume: 100 })).toThrow(
+			'Failed to converge',
+		);
 	});
 });
 
@@ -348,12 +404,10 @@ describe('setVolume', () => {
 		expect(mixture.volume).toBeCloseTo(100, 3);
 	});
 
-	it('should converge within 10 iterations', () => {
-		let setMassCallCount = 0;
+	it('should handle scaling down', () => {
 		const mixture = newSpirit(100, 40);
 
 		mixture.setIngredientMass(solveMassForVolume(mixture, 50));
-		expect(setMassCallCount).toBeLessThanOrEqual(10);
 		expect(mixture.volume).toBeCloseTo(50, 3);
 	});
 
