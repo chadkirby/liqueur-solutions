@@ -11,7 +11,7 @@ mise install
 pnpm install
 ```
 
-To sign in locally, put the test `CLERK_SECRET_KEY` from Clerk in a `.env` file. Everything else works without it.
+Secrets live in Infisical. The only one is `CLERK_SECRET_KEY`, with Clerk's test key in `dev` and its live key in `prod`. To sign in locally, run `infisical run -- pnpm dev`. Everything else works without it.
 
 ## Commands
 
@@ -34,4 +34,10 @@ Cloudflare builds every push through Workers Builds. Its settings are in the das
 - **Preview command:** `pnpm exec cf previews deploy`, with preview builds turned on
 - **Build variables:** none. `PUBLIC_CLERK_PUBLISHABLE_KEY` must not be set here, because it would override both values in `cloudflare.config.ts`.
 
-`CLERK_SECRET_KEY` is set under Settings, Variables and secrets: the live key for Production, the test key for Previews Base.
+Deploys keep the Worker's `CLERK_SECRET_KEY`. To set or change it, deploy from Infisical, which sends the key without writing it to a file:
+
+```bash
+infisical run --env=prod -- sh -c 'echo "CLERK_SECRET_KEY=$CLERK_SECRET_KEY" | pnpm exec cf deploy --secrets-file /dev/stdin'
+```
+
+Previews use the test key, set once in the dashboard under Settings, Variables and secrets, Previews Base.
