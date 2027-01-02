@@ -82,7 +82,6 @@
 		"@signaldb/indexeddb": "^2.0.1",
 		"@signaldb/svelte": "^2.0.0",
 		"@signaldb/sync": "^2.1.1",
-		"abstract-sim-anneal": "^0.1.0",
 		"fflate": "^0.8.4",
 		"lodash.debounce": "^4.0.8",
 		"nanoid": "^5.1.16",
