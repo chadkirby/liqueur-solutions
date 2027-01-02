@@ -104,6 +104,7 @@ const savedNames = (page: Page) =>
 		return mixtures.map(({ name }) => name).sort();
 	});
 
+const NOW = '2027-03-15T12:00:00Z';
 const [mixture] = savedData['signaldb-mixtures'];
 const mixtures = [
 	{ ...mixture, updated: '2027-02-01T12:00:00.000Z' },
@@ -119,11 +120,87 @@ const mixtures = [
 ];
 
 test('unstarred mixtures are deleted after 30 days, unless one is open', async ({ page }) => {
-	await saveInBrowser(page, { ...savedData, 'signaldb-mixtures': mixtures });
-	await page.clock.setFixedTime('2027-03-15T12:00:00Z');
+	await saveInBrowser(page, {
+		...savedData,
+		'signaldb-mixtures': mixtures,
+		'signaldb-ingredient-db-old-temp': [{ id: '5ZQPsj5T' }],
+	});
+	await page.clock.setFixedTime(NOW);
 	await page.goto(`/${mixture.id}/edit`);
 	await expect.poll(() => savedNames(page)).toEqual(['Recent', 'Saved long ago', 'Starred']);
 	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Saved long ago');
+	const ingredientDatabases = () =>
+		page.evaluate(async () =>
+			(await indexedDB.databases())
+				.map(({ name }) => name)
+				.filter((name) => /ingredient/.test(name!)),
+		);
+	await expect.poll(ingredientDatabases).toEqual([`signaldb-ingredient-db-${mixture.id}`]);
+});
+
+/** Answer Clerk's requests as it would for someone who is signed in. */
+async function signIn(page: Page) {
+	const now = Date.parse(NOW);
+	const encode = (data: object) => Buffer.from(JSON.stringify(data)).toString('base64url');
+	const iat = Math.floor(now / 1000);
+	const claims = { sub: 'user_1', sid: 'sess_1', iat, nbf: iat - 10, exp: iat + 600 };
+	const jwt = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode(claims)}.c2ln`;
+	const user = { object: 'user', id: 'user_1', email_addresses: [], organization_memberships: [] };
+	const session = {
+		object: 'session',
+		id: 'sess_1',
+		status: 'active',
+		expire_at: now + 1e9,
+		abandon_at: now + 1e9,
+		last_active_at: now,
+		last_active_token: { object: 'token', jwt },
+		public_user_data: {},
+		user,
+	};
+	const client = {
+		object: 'client',
+		id: 'client_1',
+		sessions: [session],
+		last_active_session_id: session.id,
+	};
+	const environment = {
+		object: 'environment',
+		auth_config: { single_session_mode: true },
+		display_config: { instance_environment_type: 'development' },
+		user_settings: { attributes: {}, social: {}, sign_in: {}, sign_up: {}, actions: {} },
+	};
+	await page.route(/\/\/[^/]*clerk\.[^/]*\/v1\//, (route) => {
+		const path = new URL(route.request().url()).pathname;
+		let json: object = { response: client, client: null };
+		if (path.endsWith('/environment')) json = environment;
+		if (path.endsWith('/dev_browser')) json = { id: 'dvb_1', token: 'dvb_1' };
+		if (path.endsWith('/touch')) json = { response: session, client };
+		if (path.includes('/tokens')) json = { object: 'token', jwt };
+		const origin = new URL(page.url()).origin;
+		const headers = {
+			'access-control-allow-origin': origin,
+			'access-control-allow-credentials': 'true',
+		};
+		return route.fulfill({ headers, json });
+	});
+}
+
+test('a star added on another device counts before the first sync', async ({ page }) => {
+	await saveInBrowser(page, { ...savedData, 'signaldb-mixtures': mixtures });
+	await signIn(page);
+	const deleted: string[] = [];
+	await page.route('**/api/**', (route) => {
+		const path = new URL(route.request().url()).pathname;
+		if (route.request().method() === 'DELETE') deleted.push(path);
+		const onServer = mixtures
+			.filter(({ id }) => !deleted.includes(`/api/mixtures/${id}`))
+			.map((item) => ({ ...item, starred: item.id !== 'old-temp' }));
+		return route.fulfill({ json: path === '/api/mixtures' ? onServer : [] });
+	});
+	await page.clock.setFixedTime(NOW);
+	await page.goto('/');
+	await expect.poll(() => deleted).toEqual(['/api/mixtures/old-temp']);
+	expect(await savedNames(page)).toEqual(['Recent', 'Saved long ago', 'Starred']);
 });
 
 test('mixtures of someone who has signed in are kept until the next sync', async ({ page }) => {
@@ -134,7 +211,7 @@ test('mixtures of someone who has signed in are kept until the next sync', async
 			{ id: 'snapshot', collectionName: 'mixtures', time: 1, items: mixtures } as { id: string },
 		],
 	});
-	await page.clock.setFixedTime('2027-03-15T12:00:00Z');
+	await page.clock.setFixedTime(NOW);
 	await page.goto(`/${mixture.id}/edit`);
 	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Saved long ago');
 	await page.waitForTimeout(1000);

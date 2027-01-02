@@ -27,7 +27,7 @@
 	function report(message: string) {
 		return (e: unknown) => {
 			console.error(message, e);
-			rollbar.error(message, e as Error);
+			rollbar.error(message, e instanceof Error ? e : new Error(String(e)));
 		};
 	}
 

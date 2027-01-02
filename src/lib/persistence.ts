@@ -94,6 +94,15 @@ function ingredientsIndexedDbName(id: string) {
 	return `ingredient-db-${id}`;
 }
 
+async function closeIngredientsCollection(id: string) {
+	const collectionId = getIngredientsCollectionId(id);
+	const collection = collections.get(collectionId);
+	if (!collection) return;
+	collections.delete(collectionId);
+	await syncManager.removeCollection(collectionId);
+	await collection.dispose();
+}
+
 export const persistenceContext = {
 	get mixtureFiles() {
 		return getMixturesCollection();
@@ -200,17 +209,17 @@ export const persistenceContext = {
 		await persistenceContext.isReady(id); // Otherwise there are no ingredients to remove yet
 		const mixturesCollection = getMixturesCollection()!;
 		const ingredientsCollection = getIngredientsCollection(id)!;
-		const collectionId = getIngredientsCollectionId(id);
 		const removed = await inOrder(async () => {
 			if (!(await mixturesCollection.removeOne({ id }))) return false; // Not found
 			await ingredientsCollection.removeMany({}); // Remove all ingredients for this mixture
 			return true;
 		});
 		if (!removed) return false;
-		collections.delete(collectionId); // Remove from collections map
-		if (isSyncing) await syncManager.sync(collectionId); // Ensure sync is done
-		await syncManager.removeCollection(collectionId); // Remove from sync manager
-		await ingredientsCollection.dispose(); // Dispose the collection
+		try {
+			if (isSyncing) await syncManager.sync(getIngredientsCollectionId(id)); // Ensure sync is done
+		} finally {
+			await closeIngredientsCollection(id);
+		}
 		return true;
 	},
 	/**
@@ -220,11 +229,12 @@ export const persistenceContext = {
 	async removeTempFiles(getOpenId: () => string | undefined) {
 		if (!browser) return;
 		await persistenceContext.isReady();
-		if (await syncManager.hasSynced('mixtures')) {
-			// A mixture may have been starred on another device since, so look there first. When
-			// signed out we can't, so leave everything until the next sign-in.
-			if (!isSyncing) return;
+		// A mixture may have been starred on another device since, so look there first. When signed
+		// out we can't, so leave everything until the next sign-in.
+		if (isSyncing) {
 			await syncManager.sync('mixtures');
+		} else if (await syncManager.hasSynced('mixtures')) {
+			return;
 		}
 		const cutoff = new Date();
 		cutoff.setDate(cutoff.getDate() - TEMP_FILE_DAYS);
@@ -237,7 +247,12 @@ export const persistenceContext = {
 			if (ids.length) await mixturesCollection.removeMany({ id: { $in: ids } });
 			return ids;
 		});
-		await Promise.all(ids.map((id) => deleteStorage(ingredientsIndexedDbName(id))));
+		await Promise.all(
+			ids.map(async (id) => {
+				await closeIngredientsCollection(id); // An open database can't be deleted
+				await deleteStorage(ingredientsIndexedDbName(id));
+			}),
+		);
 	},
 	async toggleStar(id: string) {
 		const mixturesCollection = getMixturesCollection();

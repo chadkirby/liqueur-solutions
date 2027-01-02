@@ -196,9 +196,10 @@ describe('/api/mixtures/[id] endpoint', () => {
 			const bodyData = await readResponseBody(response.body!);
 			expect(bodyData).toEqual({ ok: true });
 			expect(mockDB.batch).toHaveBeenCalledWith([mockBoundStatement, mockBoundStatement]);
-			expect(mockDB.prepare).toHaveBeenCalledWith(
-				expect.stringContaining('DELETE FROM ingredients WHERE userid = ? AND mx_id = ?'),
-			);
+			expect(mockDB.prepare.mock.calls).toEqual([
+				['DELETE FROM mixtures WHERE userid = ? AND id = ?'],
+				['DELETE FROM ingredients WHERE userid = ? AND mx_id = ?'],
+			]);
 			expect(mockPreparedStatement.bind.mock.calls).toEqual([
 				['user123', 'mix1'],
 				['user123', 'mix1'],
