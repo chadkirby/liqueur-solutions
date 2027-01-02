@@ -8,7 +8,7 @@ export function nextPath(
 	url: Pick<URL, 'origin'> & { searchParams: Pick<URLSearchParams, 'get'> },
 ): string {
 	const next = url.searchParams.get('next');
-	if (!next?.startsWith('/')) return '/new';
+	if (!next?.startsWith('/')) return '/mixtures/latest';
 	try {
 		// Resolve it as the browser would, which reads "//", "/\" and "/<tab>/" as another site
 		const target = new URL(next, url.origin);
@@ -18,7 +18,7 @@ export function nextPath(
 	} catch {
 		// Not an address
 	}
-	return '/new';
+	return '/mixtures/latest';
 }
 
 export function withNext(page: string, next: string) {

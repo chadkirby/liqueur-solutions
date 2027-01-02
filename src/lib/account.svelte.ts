@@ -24,6 +24,7 @@ function lastKnownUser(): AccountUser | null {
 }
 
 let user = $state(lastKnownUser());
+let isSignedOut = $state(false);
 
 export const account = {
 	/**
@@ -32,6 +33,10 @@ export const account = {
 	 */
 	get user() {
 		return user;
+	},
+	/** Whether the server has said that nobody is signed in */
+	get isSignedOut() {
+		return isSignedOut;
 	},
 };
 
@@ -45,6 +50,7 @@ export function watchAccount(onChange: (user: AccountUser | null) => void) {
 	return authClient.useSession().subscribe(({ data, error, isPending }) => {
 		if (isPending || error) return;
 		user = data ? { id: data.user.id, email: data.user.email } : null;
+		isSignedOut = !user;
 		if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
 		else localStorage.removeItem(STORAGE_KEY);
 		const id = user?.id ?? null;

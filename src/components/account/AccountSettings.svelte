@@ -88,7 +88,7 @@
 	<AccountMessage {error} {notice} />
 	{#if account.user}
 		<p class="text-sm">Signed in as <strong>{account.user.email}</strong></p>
-		<a href="/new" class="text-sm underline">Back to mixtures</a>
+		<a href="/mixtures/latest" class="text-sm underline">Back to mixtures</a>
 
 		<section class="flex flex-col gap-2">
 			<h2 class="font-semibold">Passkeys</h2>

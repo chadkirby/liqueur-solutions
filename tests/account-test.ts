@@ -81,6 +81,7 @@ test('going to sign in some other way does not star the mixture', async ({ page 
 	await star(page).click();
 	await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
 	await page.goBack();
+	await expect(star(page)).toBeVisible(); // The sign-up page has a link to sign in too
 	await page.getByRole('link', { name: 'Sign in' }).click();
 	await page.getByRole('link', { name: 'Create an account' }).click();
 	await signUp(page, newEmail());

@@ -18,6 +18,6 @@ it.each([
 	'/..//evil.example/',
 	'/sign-in',
 	'/add-passkey?next=/new',
-])('goes to a new mixture instead of %j', (next) => {
-	expect(from(next)).toBe('/new');
+])('opens the last mixture instead of %j', (next) => {
+	expect(from(next)).toBe('/mixtures/latest');
 });

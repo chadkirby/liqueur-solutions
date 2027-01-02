@@ -59,6 +59,74 @@ const mixtures = [
 	{ ...mixture, id: 'new-temp', name: 'Recent', updated: '2027-03-01T12:00:00.000Z' },
 ];
 
+test('a mixture whose ingredients have not synced yet waits for a slow server', async ({
+	page,
+}) => {
+	await saveInBrowser(page, { 'signaldb-mixtures': [mixture] });
+	await page.route('**/with-ingredients', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 2500));
+		await route.fulfill({
+			json: {
+				storeId: mixture.id,
+				serverMixture: mixture,
+				serverIngredients:
+					savedData[`signaldb-ingredient-db-${mixture.id}` as keyof typeof savedData],
+				serverErrors: [],
+			},
+		});
+	});
+	await page.goto(`/${mixture.id}/edit`);
+	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
+});
+
+test('the home screen app starts a new mixture when there are none', async ({ page }) => {
+	await stubSession(page, { signedIn: false });
+	await page.goto('/mixtures/latest');
+	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
+});
+
+test('on a new device the home screen app waits for the first sync', async ({ page }) => {
+	await stubSession(page, { signedIn: true });
+	await page.clock.setFixedTime(NOW);
+	await page.route(/\/api\/(mixtures|ingredients)/, async (route) => {
+		const path = new URL(route.request().url()).pathname;
+		if (route.request().method() !== 'GET') return route.fulfill({ json: { ok: true } });
+		const ingredients = savedData['signaldb-ingredient-db--aS74caGamuJVO7P'];
+		if (path === '/api/mixtures') {
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			return route.fulfill({ json: mixtures });
+		}
+		if (!path.endsWith('/with-ingredients')) return route.fulfill({ json: ingredients });
+		const serverMixture = mixtures.find(({ id }) => path.includes(id))!;
+		return route.fulfill({
+			json: {
+				storeId: serverMixture.id,
+				serverMixture,
+				serverIngredients: ingredients,
+				serverErrors: [],
+			},
+		});
+	});
+	await page.goto('/mixtures/latest');
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Recent');
+	expect(await savedNames(page)).toEqual(expect.arrayContaining(['Recent', 'Starred']));
+	expect((await savedNames(page)).length).toBeLessThanOrEqual(mixtures.length);
+});
+
+test('the last mixture is not cleaned up while it opens', async ({ page }) => {
+	await saveInBrowser(page, { ...savedData, 'signaldb-mixtures': mixtures });
+	await page.evaluate((id) => localStorage.setItem('lastOpened', id), mixture.id);
+	await stubSession(page, { signedIn: false });
+	await page.clock.setFixedTime(NOW);
+	await page.route('**/with-ingredients', async (route) => {
+		// Hold the page back until the cleanup has run
+		await expect.poll(() => savedNames(page)).not.toContain('Old');
+		await route.fulfill({ status: 503 });
+	});
+	await page.goto('/mixtures/latest');
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue(mixture.name);
+});
+
 test('unstarred mixtures are deleted after 30 days, unless one is open', async ({ page }) => {
 	await saveInBrowser(page, {
 		...savedData,

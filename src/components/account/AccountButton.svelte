@@ -4,7 +4,7 @@
 	import { forgetPendingMixture } from '#lib/keep-mixture.js';
 	import { withNext } from '#lib/next-path.js';
 
-	const here = $derived(page.url.pathname === '/' ? '/new' : page.url.pathname);
+	const here = $derived(page.url.pathname === '/' ? '/mixtures/latest' : page.url.pathname);
 </script>
 
 {#if account.user}
