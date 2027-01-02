@@ -37,7 +37,63 @@ describe('unreachable totals', () => {
 	});
 
 	it('does not blame the strongest ingredient when the ABV is below it', () => {
-		expect(() => store.setAbv(id, 39)).toThrow('Can’t reach 39% ABV with these ingredients.');
+		expect(() => store.setAbv(id, 39)).toThrow(/^Can’t reach 39% ABV at [\d.]+% sweetness\. /);
+	});
+
+	describe('when the other totals are what stops it', () => {
+		const mix = (
+			...parts: [name: 'vodka' | 'sucrose' | 'water' | 'citric-acid', mass: number][]
+		) => {
+			const mixed = new MixtureStore();
+			for (const [name, mass] of parts) {
+				const item = name === 'vodka' ? newSpirit(250, 40) : SubstanceComponent.new(name);
+				mixed.addIngredientTo(null, { name, mass, item });
+			}
+			return mixed;
+		};
+
+		it('says how strong it can get, and that much works', () => {
+			const mixed = mix(['vodka', 236.9], ['sucrose', 104.5], ['water', 181.2]);
+			const { id } = mixed.mixture;
+			expect(() => mixed.setAbv(id, 40)).toThrow(
+				'Can’t reach 40% ABV at 20% sweetness. The most is about 34.7%.',
+			);
+			expect(mixed.setAbv(id, 34.7)).toBeCloseTo(34.7, 1);
+			expect(mixed.totals.brix).toBeCloseTo(20, 1);
+		});
+
+		it('only works out the limit once while the mixture stays the same', () => {
+			const mixed = mix(['vodka', 236.9], ['sucrose', 104.5], ['water', 181.2]);
+			const message = describeUnreachable(mixed.mixture, 'abv', 39);
+			const setAbv = vi.spyOn(Mixture.prototype, 'setAbv');
+			expect(message).toContain('The most is about 34.7%.');
+			expect(describeUnreachable(mixed.mixture, 'abv', 40)).toContain('The most is about 34.7%.');
+			expect(setAbv).not.toHaveBeenCalled();
+			mixed.setBrix(mixed.mixture.id, 30);
+			expect(describeUnreachable(mixed.mixture, 'abv', 39)).toContain('The most is about 31.8%.');
+			setAbv.mockRestore();
+		});
+
+		it('says which ABV it is keeping when the sweetness is out of reach', () => {
+			const mixed = mix(['vodka', 236.9], ['sucrose', 104.5]);
+			expect(() => mixed.setBrix(mixed.mixture.id, 20)).toThrow(
+				/^Can’t reach 20% sweetness at [\d.]+% ABV\. The least is about 30\.\d%\.$/,
+			);
+		});
+
+		it('mentions acid, which also stays the same', () => {
+			const mixed = mix(['vodka', 236.9], ['sucrose', 104.5], ['water', 181.2], ['citric-acid', 2]);
+			expect(() => mixed.setAbv(mixed.mixture.id, 40)).toThrow(
+				/% sweetness and the same acidity\. The most is about 3\d(\.\d)?%\.$/,
+			);
+		});
+
+		it('gives the limit for pH', () => {
+			const mixed = mix(['vodka', 236.9], ['sucrose', 104.5], ['water', 181.2], ['citric-acid', 2]);
+			expect(() => mixed.setPH(mixed.mixture.id, 0.5)).toThrow(
+				/^Can’t reach pH 0\.5 at [\d.]+% ABV and [\d.]+% sweetness\. The lowest is about 1\.\d\.$/,
+			);
+		});
 	});
 
 	it('says that a volume has to be more than 0', () => {
