@@ -39,7 +39,14 @@ test('can add a saved mixture while editing a mixture inside another', async ({ 
 	await page.getByRole('button', { name: 'Saved mixture' }).click();
 	const drawer = page.getByRole('dialog', { name: 'Add a mixture' });
 	const row = drawer.getByTestId('mixture-row').filter({ hasNotText: 'Open now' });
-	await row.getByRole('button').last().click();
+	// A second tap, before the list closes, doesn't add it twice
+	await row
+		.getByRole('button')
+		.last()
+		.evaluate((button: HTMLElement) => {
+			button.click();
+			button.click();
+		});
 
 	await expect(drawer).toBeHidden();
 	await expect(editor.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(1);

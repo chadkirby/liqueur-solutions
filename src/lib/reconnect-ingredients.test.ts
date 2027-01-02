@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { IngredientItemData } from './data-format.js';
 import { citrusFactory, newSpirit, newSyrup } from './mixture-factories.js';
 import { componentId, Mixture } from './mixture.js';
+import { reconnectIngredients } from './reconnect-ingredients.js';
 import { getIdPrefix } from './ingredients/citrus-ids.js';
 
 const portion = (name: string, item: Mixture, scale = 1) => ({
@@ -76,5 +77,32 @@ describe('opening a mixture whose ingredients lost their IDs', () => {
 		const punch = punchWith(portion('gin', newSpirit(100, 47)));
 		const rows = storeBroken(punch).filter(({ item }) => !('id' in item));
 		expect(() => Mixture.deserialize(punch.id, rows)).toThrow('not found in ingredientDb');
+	});
+
+	const mixtureRow = (id: string, ...children: string[]): IngredientItemData => ({
+		id,
+		item: { ingredients: children.map((id) => ({ id, mass: 1, name: '' })) },
+	});
+
+	it('refuses a mixture that is inside itself', () => {
+		const loop = [mixtureRow('root', 'gone'), mixtureRow('a', 'b'), mixtureRow('b', 'b')];
+		expect(reconnectIngredients('root', loop)).toBeNull();
+		const unconnected = [
+			mixtureRow('root', 'gone'),
+			mixtureRow('a', 'b', 'c'),
+			mixtureRow('b', 'c'),
+			mixtureRow('c', 'b'),
+		];
+		expect(reconnectIngredients('root', unconnected)).toBeNull();
+	});
+
+	it('refuses to use one kind of citrus for another', () => {
+		const rows = [mixtureRow('root', '__citrus-lemon__1'), mixtureRow('__citrus-lime__2')];
+		expect(reconnectIngredients('root', rows)).toBeNull();
+	});
+
+	it('does not take mixtures for the same when what is missing from them differs', () => {
+		const rows = [mixtureRow('root', 'x', 'y'), mixtureRow('a', 'p'), mixtureRow('b', 'q')];
+		expect(reconnectIngredients('root', rows)).toBeNull();
 	});
 });

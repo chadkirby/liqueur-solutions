@@ -36,12 +36,15 @@ test('back and forward show the ingredients of each mixture, not of the other', 
 	await expect(rows(page)).toHaveCount(2);
 	const copy = new URL(page.url()).pathname.split('/')[1];
 	expect(copy).not.toBe(original);
-	await page.waitForTimeout(300);
 
 	// The copy has the same ingredient IDs, which is what could mix them up
 	const idsOf = async (mixture: string) =>
 		(await stored(page, `ingredient-db-${mixture}`)).map(({ id }) => id);
+	await expect.poll(async () => (await idsOf(copy)).length).toBeGreaterThan(0);
 	expect(await idsOf(original)).toEqual(expect.arrayContaining(await idsOf(copy)));
+	await expect
+		.poll(async () => JSON.stringify(await stored(page, `ingredient-db-${copy}`)))
+		.toContain('rum');
 
 	for (let i = 0; i < 2; i++) {
 		await page.goBack();
@@ -66,4 +69,12 @@ test('back and forward show the ingredients of each mixture, not of the other', 
 	await expect(name(page)).toHaveValue('Original');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByTestId('remove-button')).toHaveCount(0);
+
+	await page.goForward();
+	await expect(name(page)).toHaveValue('Original Copy');
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: /^Add an ingredient/ })).toBeVisible();
+	await page.goBack();
+	await expect(name(page)).toHaveValue('Original');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 });

@@ -81,6 +81,49 @@ test('a deleted mixture can be brought back, star and all', async ({ page }) => 
 	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
 });
 
+test('two deleted mixtures can both be brought back', async ({ page }) => {
+	for (const name of ['Limoncello', 'Amaretto', 'Falernum']) await newMixture(page, name);
+	await openList(page);
+	await choose(page, 'Limoncello', 'Delete');
+	await choose(page, 'Amaretto', 'Delete');
+	await expect(page.getByTestId('mixture-row')).toHaveCount(1);
+	const message = (name: string) => page.getByRole('status').filter({ hasText: name });
+	await message('Limoncello').getByRole('button', { name: 'Undo' }).click();
+	await expect(row(page, 'Limoncello')).toBeVisible();
+	await message('Amaretto').getByRole('button', { name: 'Undo' }).click();
+	await expect(row(page, 'Amaretto')).toBeVisible();
+	await expect(page.getByRole('status')).toHaveCount(0);
+	await expect
+		.poll(async () => (await savedNames(page)).toSorted())
+		.toEqual(['Amaretto', 'Falernum', 'Limoncello']);
+});
+
+test('asks before deleting a mixture that could not be brought back', async ({ page }) => {
+	const url = await newMixture(page, 'Limoncello');
+	const id = new URL(url).pathname.split('/')[1];
+	await expect.poll(async () => (await stored(page, `ingredient-db-${id}`)).length).toBe(6);
+	await newMixture(page, 'Falernum');
+	await page.evaluate(async (name) => {
+		const db = await new Promise<IDBDatabase>((resolve) => {
+			const request = indexedDB.open(name);
+			request.onsuccess = () => resolve(request.result);
+		});
+		const transaction = db.transaction('items', 'readwrite');
+		transaction.objectStore('items').clear();
+		await new Promise<void>((resolve) => (transaction.oncomplete = () => resolve()));
+		db.close();
+	}, `signaldb-ingredient-db-${id}`);
+
+	await openList(page);
+	await choose(page, 'Limoncello', 'Delete');
+	await expect(page.getByRole('status')).toContainText('deleting it can’t be undone');
+	await expect(row(page, 'Limoncello')).toBeVisible();
+	await page.getByRole('button', { name: 'Delete anyway' }).click();
+	await expect(row(page, 'Limoncello')).toHaveCount(0);
+	await expect(page.getByRole('status')).toHaveText('Deleted “Limoncello”');
+	await expect.poll(() => savedNames(page)).toEqual(['Falernum']);
+});
+
 test('a deleted mixture is gone after a reload', async ({ page }) => {
 	await newMixture(page, 'Limoncello');
 	await newMixture(page, 'Falernum');

@@ -58,8 +58,16 @@
 	}
 	onDestroy(() => clearTimeout(problemTimer));
 
-	// Keep the message on screen when its field is near the right edge
-	function keepOnScreen(node: HTMLElement) {
+	function problemBubble(node: HTMLElement) {
+		// The message is inside the field, but touching it shouldn't drag or open the field
+		for (const type of ['touchstart', 'touchmove', 'touchend']) {
+			node.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+		}
+		node.addEventListener('click', (event) => {
+			event.preventDefault();
+			showProblem('');
+		});
+		// Keep it on screen when its field is near the right edge
 		const overflow = node.getBoundingClientRect().right + 8 - document.documentElement.clientWidth;
 		if (overflow > 0) node.style.left = `${-overflow}px`;
 	}
@@ -244,7 +252,7 @@
 	{#if problem}
 		{#key problem}
 			<span
-				use:keepOnScreen
+				use:problemBubble
 				role="alert"
 				class="absolute left-0 top-full z-20 mt-1 w-max max-w-52 whitespace-normal rounded-md bg-primary-800 px-2 py-1.5 text-left font-sans text-sm font-normal text-white shadow-lg ring-1 ring-white"
 			>

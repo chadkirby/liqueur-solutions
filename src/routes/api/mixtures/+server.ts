@@ -18,29 +18,24 @@ export const GET: RequestHandler = async ({ locals }) => {
 	try {
 		const stmt = d1.prepare(`SELECT * FROM mixtures WHERE userid = ?`);
 		results = await stmt.bind(userId).all();
-	} catch (err: any) {
-		console.error(`[Mixtures] Error processing list:`, err.message, err);
+	} catch (err) {
+		console.error(`[Mixtures] Error processing list:`, err);
 		throw error(500, 'Failed to list the mixtures');
 	}
 	const validMixtures = [];
-	const errorMessages: string[] = [];
 	for (const row of results.results) {
 		row.starred = Boolean(row.starred); // Ensure starred is a boolean
 		// Remove userid field before validation since it's not part of the data model
 		const { userid, ...dataWithoutUserId } = row;
-		console.log(`[Mixtures] Processing row:`, dataWithoutUserId);
 		const parsed = zFileDataV2.safeParse(dataWithoutUserId);
 		if (parsed.success) {
 			validMixtures.push(parsed.data);
 		} else {
-			const msg = `[Mixtures] Invalid data for id: ${row.id}. Issues: ${parsed.error.issues
-				.map((issue) => JSON.stringify(issue))
-				.join(', ')}\n\nRow data: ${JSON.stringify(dataWithoutUserId)}`;
-			errorMessages.push(msg);
+			console.error(`[Mixtures] Invalid data for id: ${row.id}`, parsed.error.issues);
 		}
 	}
-	if (errorMessages.length && !validMixtures.length) {
-		throw error(400, errorMessages.join('\n'));
+	if (results.results.length && !validMixtures.length) {
+		throw error(400, 'None of the mixtures have valid data');
 	}
 
 	return Response.json(validMixtures);

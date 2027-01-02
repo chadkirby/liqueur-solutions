@@ -21,11 +21,15 @@ export function reconnectIngredients(rootId: string, rows: Row[]): Row[] | null 
 	loose = loose.filter(({ id }) => id !== rootId);
 	if (!missing.length || missing.length !== loose.length) return null;
 
-	/** What a mixture is made of, without the IDs */
-	const contentsOf = (row: Row | undefined): unknown =>
-		row && 'ingredients' in row.item
-			? row.item.ingredients.map(({ id, mass, name }) => [name, mass, contentsOf(byId.get(id))])
-			: row?.item;
+	/** What a mixture is made of, without the IDs, except those of mixtures that are missing */
+	function contentsOf(row: Row, parents: Row[] = []): unknown {
+		if (!('ingredients' in row.item)) return row.item;
+		if (parents.includes(row)) return row.id; // It's inside itself, which isTree() refuses
+		return row.item.ingredients.map(({ id, mass, name }) => {
+			const child = byId.get(id);
+			return [name, mass, child ? contentsOf(child, [...parents, row]) : id];
+		});
+	}
 
 	const newIds = new Map<string, string>();
 	function connect(child: Child, row: Row) {

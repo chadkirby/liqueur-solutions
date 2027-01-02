@@ -471,4 +471,39 @@ describe('undoing changes that replace or remove an ingredient', () => {
 		for (let i = 0; i < 3; i++) store.undo();
 		expect(describeAll(store)).toEqual(before);
 	});
+
+	it('brings back an ingredient with no amount as it was', () => {
+		const { store, waterId } = newStore();
+		store.setMass(waterId, 0);
+		const before = describeAll(store);
+		store.removeIngredient(waterId);
+		store.undo();
+		expect(describeAll(store)).toEqual(before);
+		expect(store.get('mass', waterId)).toBe(0);
+	});
+
+	it('restores an earlier version, and undoes and redoes that', () => {
+		const { store, waterId } = newStore();
+		const earlier = store.mixture.clone();
+		const before = describeAll(store);
+		store.setVolume(waterId, 80);
+		const edited = describeAll(store);
+
+		store.restoreMixture(earlier);
+		expect(describeAll(store)).toEqual(before);
+		store.undo();
+		expect(describeAll(store)).toEqual(edited);
+		store.redo();
+		expect(describeAll(store)).toEqual(before);
+		// Later edits don't change the version that was restored
+		store.setVolume(waterId, 70);
+		expect(earlier.getIngredientVolume(waterId)).not.toBeCloseTo(70);
+	});
+
+	it('has nothing to undo after restoring a version that is the same', () => {
+		const { store } = newStore();
+		const { undoCount } = store;
+		store.restoreMixture(store.mixture.clone());
+		expect(store.undoCount).toBe(undoCount);
+	});
 });

@@ -114,6 +114,15 @@ describe('GET /api/mixtures', () => {
 		expect(bodyData).toHaveLength(1); // Only the valid mixture
 	});
 
+	it('does not send the data back when none of it is valid', async () => {
+		vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+		mockBoundStatement.all.mockResolvedValueOnce({ results: [{ id: 'file1', name: 'Punch' }] });
+		await expect(GET({ locals } as any)).rejects.toMatchObject({
+			status: 400,
+			body: { message: expect.not.stringContaining('Punch') },
+		});
+	});
+
 	it('returns 500 on database error', async () => {
 		mockBoundStatement.all.mockRejectedValueOnce(new Error('Database failure'));
 		const event = { locals } as any;

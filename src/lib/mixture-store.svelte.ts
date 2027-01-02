@@ -237,7 +237,7 @@ export class MixtureStore {
 		const ingredientToAdd: IngredientToAdd = {
 			id, // Earlier changes in the undo history refer to it
 			name: targetIngredient.name,
-			mass: deepGet((mx) => mx.getIngredientMass(id), rootMx) || -1,
+			mass: Math.max(0, targetIngredient.mass),
 			item: targetIngredient.item,
 		};
 

@@ -5,6 +5,8 @@
 	import FilesDrawer from '../../../components/nav/FilesDrawer.svelte';
 	import ShareModal from '../../../components/nav/ShareModal.svelte';
 	import TotalsPanel from '../../../components/TotalsPanel.svelte';
+	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
+	import { shareModal } from '#lib/share-modal-store.svelte.js';
 	import { wideScreen } from '#lib/wide-screen.js';
 	import { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { page } from '$app/state';
@@ -169,7 +171,16 @@
 		}
 	});
 	const mixtureStore = $derived('error' in mixtureStoreOrErr ? null : mixtureStoreOrErr);
+	const storeId = $derived(mixtureStore?.storeId);
 	const error = $derived('error' in mixtureStoreOrErr ? mixtureStoreOrErr.error : null);
+
+	// Back and forward can switch to another mixture, which what is open doesn't belong to
+	$effect(() => {
+		void storeId;
+		isAdding = false;
+		filesDrawer.close();
+		shareModal.close();
+	});
 
 	onMount(async () => {
 		await persistenceContext.isReady(isStorageId(page.params.id) ? page.params.id : undefined);

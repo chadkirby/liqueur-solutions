@@ -2,6 +2,7 @@
 	import { Dialog, DropdownMenu } from 'bits-ui';
 	import { onDestroy } from 'svelte';
 	import { sineIn } from 'svelte/easing';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { fly } from 'svelte/transition';
 	import {
 		DotsHorizontalOutline,
@@ -32,6 +33,8 @@
 		timeStyle: 'short',
 	});
 
+	const DELETE_WAIT_MS = 4000;
+
 	interface Props {
 		mixtureStore: MixtureStore;
 	}
@@ -49,10 +52,14 @@
 	// On wide screens the list is always there, so the drawer is only for picking
 	let isDrawerOpen = $derived(filesDrawer.isOpen && (isPickingInDrawer || !wideScreen.current));
 
+	// Mixtures being deleted. They leave the list at once, so they can't be opened or deleted again.
+	const deleting = new SvelteSet<string>();
+
 	function findMixtures(starred: boolean) {
 		const found = persistenceContext.mixtureFiles?.find({ starred }, { sort: { updated: -1 } });
 		const words = search.toLowerCase().split(/\s+/).filter(Boolean);
 		return (found?.fetch() ?? [])
+			.filter(({ id }) => !deleting.has(id))
 			.map((file) => ({ ...file, summary: summarize(file.desc) }))
 			.filter(({ name, summary }) => {
 				const text = `${name} ${summary}`.toLowerCase();
@@ -75,17 +82,38 @@
 		return { data, mixture: Mixture.deserialize(data.mx.rootIngredientId, data.ingredients) };
 	}
 
+	let lastRequest = 0;
+	/**
+	 * Load a mixture to use in the open one.
+	 * @returns undefined if something else was asked for in the meantime, such as with a second tap
+	 */
+	async function loadToUse(id: string) {
+		const request = ++lastRequest;
+		const { storeId } = mixtureStore;
+		const { isOpen, parentId } = filesDrawer;
+		const loaded = await load(id);
+		const isCurrent =
+			request === lastRequest &&
+			storeId === mixtureStore.storeId &&
+			isOpen === filesDrawer.isOpen &&
+			parentId === filesDrawer.parentId;
+		return isCurrent ? loaded : undefined;
+	}
+
 	async function openCopy(id: string) {
-		const { data, mixture } = await load(id);
+		const loaded = await loadToUse(id);
+		if (!loaded) return;
 		filesDrawer.close();
-		const copyUrl = serializeToUrl(`${data.mx.name} Copy`, mixture);
+		const copyUrl = serializeToUrl(`${loaded.data.mx.name} Copy`, loaded.mixture);
 		goto(`${copyUrl.pathname}${copyUrl.search}`, { refreshAll: true });
 	}
 
 	async function addToMixture(id: string, parentId: string | null) {
-		const { data, mixture } = await load(id);
+		const loaded = await loadToUse(id);
+		if (!loaded) return;
+		const { data, mixture } = loaded;
+		if (!mixture.isValid) throw new Error(`Mixture ${id} is not valid`);
 		filesDrawer.close();
-		if (!mixture.isValid) return;
 		mixtureStore.addIngredientTo(parentId, {
 			name: data.mx.name,
 			mass: mixture.mass,
@@ -93,15 +121,26 @@
 		});
 	}
 
-	// What to say at the bottom, and how to undo it
-	let message = $state<{ text: string; undo?: () => void } | null>(null);
-	let messageTimer: ReturnType<typeof setTimeout> | undefined;
-	function showMessage(text: string, undo?: () => void) {
-		clearTimeout(messageTimer);
-		message = { text, undo };
-		messageTimer = setTimeout(() => (message = null), 10_000);
+	// What to say at the bottom. Each message has its own button and time, so that deleting another
+	// mixture doesn't take away the chance to undo the first.
+	interface Message {
+		text: string;
+		action?: { label: string; run: () => Promise<void>; problem: string };
 	}
-	onDestroy(() => clearTimeout(messageTimer));
+	let messages = $state.raw<Message[]>([]);
+	const messageTimers = new Set<ReturnType<typeof setTimeout>>();
+	function hideMessage(message: Message) {
+		messages = messages.filter((other) => other !== message);
+	}
+	function showMessage(message: Message) {
+		messages = [...messages, message];
+		const timer = setTimeout(() => {
+			messageTimers.delete(timer);
+			hideMessage(message);
+		}, 10_000);
+		messageTimers.add(timer);
+	}
+	onDestroy(() => messageTimers.forEach(clearTimeout));
 
 	/** Do something with a mixture, and say so if it fails. */
 	async function attempt(action: () => Promise<void>, problem: string) {
@@ -109,28 +148,72 @@
 			await action();
 		} catch (error) {
 			console.error(problem, error);
-			showMessage(problem);
+			showMessage({ text: problem });
 		}
 	}
 
+	async function whileHidden(id: string, action: () => Promise<void>) {
+		if (deleting.has(id)) return;
+		deleting.add(id);
+		try {
+			await action();
+		} finally {
+			deleting.delete(id);
+		}
+	}
+
+	type Loaded = Awaited<ReturnType<typeof load>>;
+
 	async function remove(id: string, name: string) {
-		// Without its ingredients, such as when it's only on the server, it can't be brought back
-		const loaded = await load(id).catch(() => null);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const tooSlow = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error('Loading took too long')), DELETE_WAIT_MS);
+		});
+		let loaded: Loaded;
+		try {
+			loaded = await Promise.race([load(id), tooSlow]);
+		} catch (error) {
+			// Such as when its ingredients are only on the server and there is no connection
+			console.warn('Could not load the mixture to delete:', id, error);
+			showMessage({
+				text: `“${name}” couldn’t be loaded, so deleting it can’t be undone.`,
+				action: {
+					label: 'Delete anyway',
+					run: () => whileHidden(id, () => removeLoaded(id, name, null)),
+					problem: `Couldn’t delete “${name}”.`,
+				},
+			});
+			return;
+		} finally {
+			clearTimeout(timer);
+		}
+		await removeLoaded(id, name, loaded);
+	}
+
+	/** Delete a mixture. It can be brought back with what was loaded. */
+	async function removeLoaded(id: string, name: string, loaded: Loaded | null) {
 		const removal = persistenceContext.removeMixture(id);
-		const undo = async () => {
-			message = null;
-			const { starred, updated } = loaded!.data.mx;
-			await removal.catch(() => {});
-			await persistenceContext.createMx(
-				{ id, name, mixture: loaded!.mixture, starred },
-				{ updated },
-			);
-		};
-		showMessage(
-			`Deleted “${name}”`,
-			loaded ? () => attempt(undo, `Couldn’t bring back “${name}”.`) : undefined,
-		);
-		await removal;
+		const message: Message = { text: `Deleted “${name}”` };
+		if (loaded) {
+			const { starred, updated } = loaded.data.mx;
+			const undo = async () => {
+				await removal.catch(() => {}); // Handled below
+				const { mixture } = loaded;
+				await persistenceContext.createMx({ id, name, mixture, starred }, { updated });
+			};
+			message.action = { label: 'Undo', run: undo, problem: `Couldn’t bring back “${name}”.` };
+		}
+		showMessage(message);
+		try {
+			await removal;
+		} catch (error) {
+			if (persistenceContext.mixtureFiles?.findOne({ id }, { reactive: false })) {
+				hideMessage(message);
+				throw error;
+			}
+			// It's gone from this browser. The next sync tells the server.
+			console.warn('Deleted a mixture, but could not sync:', id, error);
+		}
 	}
 
 	async function handleExport() {
@@ -209,7 +292,9 @@
 			type="button"
 			aria-label={`Save ${name}`}
 			aria-pressed={starred}
-			onclick={() => persistenceContext.toggleStar(id)}
+			onclick={() =>
+				attempt(() => persistenceContext.toggleStar(id), `Couldn’t change the star of “${name}”.`)
+			}
 			class="flex h-14 w-11 shrink-0 items-center justify-center text-primary-600"
 		>
 			{#if starred}
@@ -279,7 +364,9 @@
 						<DropdownMenu.Item
 							class={[menuItemClass, 'text-red-700']}
 							disabled={isCurrent}
-							onSelect={() => attempt(() => remove(id, name), `Couldn’t delete “${name}”.`)}
+							onSelect={() =>
+								attempt(() => whileHidden(id, () => remove(id, name)), `Couldn’t delete “${name}”.`)
+							}
 						>
 							Delete
 						</DropdownMenu.Item>
@@ -307,19 +394,27 @@
 {/snippet}
 
 {#snippet messageBar()}
-	{#if message}
+	{#each messages as message (message)}
+		{@const { text, action } = message}
 		<div
 			role="status"
-			class="flex items-center justify-between gap-3 rounded-xl bg-primary-800 py-1 pl-4 pr-1 text-white shadow-lg"
+			class="mt-2 flex items-center justify-between gap-3 rounded-xl bg-primary-800 py-1 pl-4 pr-1 text-white shadow-lg"
 		>
-			<span class="min-w-0 truncate py-2">{message.text}</span>
-			{#if message.undo}
-				<button type="button" onclick={message.undo} class="shrink-0 px-3 py-2 font-semibold">
-					Undo
+			<span class="line-clamp-3 min-w-0 py-2 wrap-anywhere">{text}</span>
+			{#if action}
+				<button
+					type="button"
+					onclick={() => {
+						hideMessage(message);
+						attempt(action.run, action.problem);
+					}}
+					class="shrink-0 px-3 py-2 font-semibold"
+				>
+					{action.label}
 				</button>
 			{/if}
 		</div>
-	{/if}
+	{/each}
 {/snippet}
 
 {#snippet list(isPicking: boolean)}
@@ -340,7 +435,10 @@
 		{/if}
 		{#if !isPicking}
 			<div class="mt-6 flex flex-col gap-4 px-3.5">
-				<Button class="bg-white px-2 py-2 text-primary-700" onclick={handleExport}>
+				<Button
+					class="bg-white px-2 py-2 text-primary-700"
+					onclick={() => attempt(handleExport, 'Couldn’t export the saved mixtures.')}
+				>
 					Export saved mixtures
 				</Button>
 				<label class="text-[13px] text-primary-600">

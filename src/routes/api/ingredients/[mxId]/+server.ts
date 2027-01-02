@@ -42,8 +42,8 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 		const stmt = d1.prepare('DELETE FROM ingredients WHERE userid = ? AND mx_id = ?');
 		await stmt.bind(userId, mxId).run();
 		return Response.json({ ok: true });
-	} catch (err: any) {
-		console.error(`[DELETE] Error processing ingredient:`, err.message, err);
+	} catch (err) {
+		console.error(`[DELETE] Error processing ingredient:`, err);
 		throw error(500, 'Failed to delete the ingredients');
 	}
 };
