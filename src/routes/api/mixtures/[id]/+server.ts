@@ -1,7 +1,7 @@
 /**
  * Server-side endpoint for listing a user's files.
  */
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
 import { getDB } from '#lib/cf-bindings.js';
 import { zFileDataV2 } from '#lib/data-format.js';
@@ -55,6 +55,7 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 			);
 		}
 		const item = parsedData.data;
+		if (item.id !== mixtureId) throw error(400, `The data is for another mixture: ${item.id}`);
 
 		// Get field names dynamically from the validated data
 		const fields = Object.keys(item);
@@ -64,9 +65,10 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 		);
 		await stmt.bind(userId, ...fields.map((field) => item[field as keyof typeof item])).run();
 		return Response.json({ ok: true });
-	} catch (err: any) {
-		console.error(`[PUT] Error processing mixture:`, err.message, err);
-		throw error(err.status ? err.status : 500, `Failed to process PUT: ${err.message}`);
+	} catch (err) {
+		if (isHttpError(err)) throw err;
+		console.error(`[PUT] Error processing mixture:`, err);
+		throw error(500, 'Failed to save the mixture');
 	}
 };
 
@@ -86,8 +88,8 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 			d1.prepare('DELETE FROM ingredients WHERE userid = ? AND mx_id = ?').bind(userId, mixtureId),
 		]);
 		return Response.json({ ok: true });
-	} catch (err: any) {
-		console.error(`[DELETE] Error processing mixture:`, err.message, err);
-		throw error(500, `Failed to process DELETE: ${err.message}`);
+	} catch (err) {
+		console.error(`[DELETE] Error processing mixture:`, err);
+		throw error(500, 'Failed to delete the mixture');
 	}
 };

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MixtureStore, loadingStoreId, type MixtureStoreData } from './mixture-store.svelte';
 import { Mixture } from './mixture.js';
-import { newSpirit } from './mixture-factories.js';
+import { citrusFactory, newSpirit } from './mixture-factories.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
 import type { InMemoryIngredient, InMemoryMixture, MixtureAnalysis } from './mixture-types.js';
 
@@ -382,6 +382,41 @@ describe('Mixture store solver', () => {
 	});
 });
 
+describe('dragging the totals', () => {
+	// Ingredients of a grapefruit super juice, which has a low pH and little sugar
+	function superJuice() {
+		const masses = {
+			water: 352.69,
+			'citric-acid': 18.02,
+			'sodium-citrate': 7.13,
+			sucrose: 12.67,
+		} as const;
+		const store = new MixtureStore();
+		for (const [id, mass] of Object.entries(masses)) {
+			const item = SubstanceComponent.new(id as keyof typeof masses);
+			store.addIngredientTo(null, { name: '', mass, item });
+		}
+		return store;
+	}
+
+	it.each([
+		['pH', { min: 0, max: 14 }],
+		['brix', { min: 0, max: 100 }],
+	] as const)('lowers and raises the %s a step at a time', (key, minMax) => {
+		const store = superJuice();
+		const { id } = store.mixture;
+		const start = store.mixture[key];
+		for (let i = 1; i <= 5; i++) {
+			store.decrement(key, id, minMax);
+			expect(store.mixture[key]).toBeCloseTo(start - i * 0.1, 3);
+		}
+		for (let i = 4; i >= 0; i--) {
+			store.increment(key, id, minMax);
+			expect(store.mixture[key]).toBeCloseTo(start - i * 0.1, 3);
+		}
+	});
+});
+
 describe('an ingredient of a mixture inside a mixture', () => {
 	it('can have its amount changed, and changed back', () => {
 		const store = new MixtureStore();
@@ -401,5 +436,109 @@ describe('an ingredient of a mixture inside a mixture', () => {
 		store.undo();
 		store.undo();
 		expect(store.get('volume', spiritId)).toBeCloseTo(100, 1);
+	});
+});
+
+describe('undoing changes that replace or remove an ingredient', () => {
+	const describeAll = (store: MixtureStore) =>
+		store.mixture.ingredientIds.map((id) => {
+			const { name, item } = store.mixture.getIngredient(id)!;
+			return [id, name, item.describe(), store.get('volume', id).toFixed(3)];
+		});
+
+	/** A store with lemon juice between two other ingredients */
+	function newStore() {
+		const store = new MixtureStore();
+		store.addIngredientTo(null, standardSpirit());
+		const item = citrusFactory.lemon(100);
+		const juiceId = store.addIngredientTo(null, { name: 'my lemons', mass: item.mass, item });
+		const waterId = store.addIngredientTo(null, {
+			name: 'water',
+			mass: 50,
+			item: SubstanceComponent.new('water'),
+		});
+		return { store, juiceId, waterId };
+	}
+
+	it('undoes and redoes two changes of citrus type, with an edit in between', () => {
+		const { store, juiceId } = newStore();
+		const states = [describeAll(store)];
+		store.updateCitrusType(juiceId, '__citrus-lime__');
+		states.push(describeAll(store));
+		store.setVolume(store.mixture.ingredientIds[1], 75);
+		states.push(describeAll(store));
+		store.updateCitrusType(store.mixture.ingredientIds[1], '__citrus-orange__');
+		states.push(describeAll(store));
+		expect(states.map((state) => state[1][1])).toEqual(['my lemons', 'lime', 'lime', 'orange']);
+		expect(states[3][1][3]).toBe('75.000');
+
+		for (let round = 0; round < 2; round++) {
+			for (const state of states.slice(0, 3).toReversed()) {
+				store.undo();
+				expect(describeAll(store)).toEqual(state);
+			}
+			for (const state of states.slice(1)) {
+				store.redo();
+				expect(describeAll(store)).toEqual(state);
+			}
+		}
+	});
+
+	it('changes the citrus type in a mixture inside a mixture', () => {
+		const store = new MixtureStore();
+		const item = citrusFactory.lemon(100);
+		const inner = new Mixture().addIngredient({ name: 'lemon', mass: item.mass, item });
+		const innerId = store.addIngredientTo(null, { name: 'inner', mass: inner.mass, item: inner });
+		const names = () =>
+			[...store.findMixture(innerId)!.eachIngredient()].map(({ ingredient }) => ingredient.name);
+		store.updateCitrusType(store.findMixture(innerId)!.ingredientIds[0], '__citrus-lime__');
+		expect(names()).toEqual(['lime']);
+		store.undo();
+		expect(names()).toEqual(['lemon']);
+	});
+
+	it('undoes an edit from before an ingredient was removed', () => {
+		const { store, juiceId, waterId } = newStore();
+		const before = describeAll(store);
+		store.setVolume(waterId, 80);
+		store.removeIngredient(waterId);
+		store.removeIngredient(juiceId);
+		for (let i = 0; i < 3; i++) store.undo();
+		expect(describeAll(store)).toEqual(before);
+	});
+
+	it('brings back an ingredient with no amount as it was', () => {
+		const { store, waterId } = newStore();
+		store.setMass(waterId, 0);
+		const before = describeAll(store);
+		store.removeIngredient(waterId);
+		store.undo();
+		expect(describeAll(store)).toEqual(before);
+		expect(store.get('mass', waterId)).toBe(0);
+	});
+
+	it('restores an earlier version, and undoes and redoes that', () => {
+		const { store, waterId } = newStore();
+		const earlier = store.mixture.clone();
+		const before = describeAll(store);
+		store.setVolume(waterId, 80);
+		const edited = describeAll(store);
+
+		store.restoreMixture(earlier);
+		expect(describeAll(store)).toEqual(before);
+		store.undo();
+		expect(describeAll(store)).toEqual(edited);
+		store.redo();
+		expect(describeAll(store)).toEqual(before);
+		// Later edits don't change the version that was restored
+		store.setVolume(waterId, 70);
+		expect(earlier.getIngredientVolume(waterId)).not.toBeCloseTo(70);
+	});
+
+	it('has nothing to undo after restoring a version that is the same', () => {
+		const { store } = newStore();
+		const { undoCount } = store;
+		store.restoreMixture(store.mixture.clone());
+		expect(store.undoCount).toBe(undoCount);
 	});
 });

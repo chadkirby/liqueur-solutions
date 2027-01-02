@@ -13,8 +13,8 @@
 <button
 	type="button"
 	{id}
-	{disabled}
 	{...handlers}
+	{disabled}
 	class={[
 		'text-center',
 		'ls-rounded-box',
@@ -24,7 +24,7 @@
 		'flex',
 		'flex-row',
 		'gap-1',
-		isActive && '!bg-primary-200 !dark:bg-primary-700 !dark:border-primary-600',
+		isActive && 'bg-primary-200!',
 		disabled && 'opacity-50 cursor-not-allowed',
 		classProp,
 	]}

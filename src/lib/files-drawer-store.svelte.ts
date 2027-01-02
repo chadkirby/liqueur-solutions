@@ -1,5 +1,3 @@
-import { uiHelpers } from 'svelte-5-ui-lib';
-
 interface DrawerState {
 	isOpen: boolean;
 	parentId: string | null;
@@ -11,7 +9,6 @@ const state = $state<DrawerState>({
 });
 
 export const filesDrawer = {
-	...uiHelpers(),
 	get isOpen() {
 		return state.isOpen;
 	},

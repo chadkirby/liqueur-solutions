@@ -9,104 +9,25 @@
 	import AbvDetails from './displays/AbvDetails.svelte';
 	import { isAcidId, isSweetenerId } from '#lib/ingredients/substances.js';
 
-	export { mixtureTotals, ingredientTotals };
+	export { ingredientTotals };
 </script>
 
-{#snippet mixtureTotals(mixtureStore: MixtureStore, mixture: Mixture)}
-	{@const id = mixture.id}
-	{@const mass = mixture.mass}
-	{@const volume = mixture.volume}
-	{@const className = 'w-24 shrink-0'}
-	<!-- TOTALS -->
-	<VolumeDetails {mixtureStore} ingredientId={id} component={mixture} {volume} class={className} />
-	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} class={className} />
-	{#if mixture.eachSubstance().some(({ substanceId }) => substanceId === 'ethanol')}
-		<AbvDetails
-			{mixtureStore}
-			ingredientId={id}
-			ingredientItem={mixture}
-			{mass}
-			class={className}
-		/>
-	{/if}
-	{#if mixture.eachSubstance().some(({ substanceId }) => isSweetenerId(substanceId))}
-		<BrixDetails
-			{mixtureStore}
-			ingredientId={id}
-			ingredientItem={mixture}
-			{mass}
-			class={className}
-		/>
-	{/if}
-	{#if mixture.eachSubstance().some(({ substanceId }) => isAcidId(substanceId))}
-		<PhDetails {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} class={className} />
-	{/if}
-	<Cal {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} class={className} />
-{/snippet}
-
-{#snippet ingredientTotals(
-	mixtureStore: MixtureStore,
-	mixture: Mixture,
-	parentId: string,
-	className = 'w-24 shrink-0',
-)}
+{#snippet ingredientTotals(mixtureStore: MixtureStore, mixture: Mixture)}
 	{@const isEmpty = isEmptyMixture(mixture)}
 	{@const id = mixture.id}
 	{@const mass = isEmpty ? 0 : mixtureStore.get('mass', id)}
 	{@const volume = isEmpty ? 0 : mixtureStore.get('volume', id)}
 	<!-- TOTALS -->
-	<VolumeDetails
-		{mixtureStore}
-		ingredientId={id}
-		component={mixture}
-		{volume}
-		class={className}
-		readonly={true}
-	/>
-	<MassDetails
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={mixture}
-		{mass}
-		class={className}
-		readonly={true}
-	/>
+	<VolumeDetails {mixtureStore} ingredientId={id} component={mixture} {volume} readonly={true} />
+	<MassDetails {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} readonly={true} />
 	{#if mixture.eachSubstance().some(({ substanceId }) => substanceId === 'ethanol')}
-		<AbvDetails
-			{mixtureStore}
-			ingredientId={id}
-			ingredientItem={mixture}
-			{mass}
-			class={className}
-			readonly={true}
-		/>
+		<AbvDetails {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} readonly={true} />
 	{/if}
 	{#if mixture.eachSubstance().some(({ substanceId }) => isSweetenerId(substanceId))}
-		<BrixDetails
-			{mixtureStore}
-			ingredientId={id}
-			ingredientItem={mixture}
-			{mass}
-			class={className}
-			readonly={true}
-		/>
+		<BrixDetails {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} readonly={true} />
 	{/if}
 	{#if mixture.eachSubstance().some(({ substanceId }) => isAcidId(substanceId))}
-		<PhDetails
-			{mixtureStore}
-			ingredientId={id}
-			ingredientItem={mixture}
-			{mass}
-			class={className}
-			readonly={true}
-		/>
+		<PhDetails {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} readonly={true} />
 	{/if}
-	<Cal
-		{mixtureStore}
-		ingredientId={id}
-		ingredientItem={mixture}
-		{mass}
-		class={className}
-		readonly={true}
-	/>
+	<Cal {mixtureStore} ingredientId={id} ingredientItem={mixture} {mass} readonly={true} />
 {/snippet}

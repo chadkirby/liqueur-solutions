@@ -13,6 +13,9 @@ describe('prefix handling', () => {
 	it('should extract generic prefixes', () => {
 		expect(getIdPrefix('__test__123')).toBe('__test__');
 		expect(getIdPrefix('no-prefix')).toBeNull();
+		// The random part can have underscores
+		expect(getIdPrefix('__test___12')).toBe('__test__');
+		expect(getIdPrefix('__test__1__2')).toBe('__test__');
 	});
 
 	it('should make valid citrus prefixes', () => {
