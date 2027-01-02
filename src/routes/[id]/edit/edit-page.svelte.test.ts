@@ -9,7 +9,9 @@ import { persistenceContext } from '#lib/persistence.js';
 import { generateStorageId } from '#lib/storage-id.js';
 import EditPage from './+page.svelte';
 
-const { page } = vi.hoisted(() => ({ page: { params: { id: '' }, data: {} } }));
+const { page } = vi.hoisted(() => ({
+	page: { params: { id: '' }, data: {}, url: new URL('http://localhost/') },
+}));
 vi.mock('$app/state', () => ({ page }));
 // The list of files shows the version of the app, which tests don't have
 vi.mock('../../../components/nav/FilesDrawer.svelte', () => ({ default: () => {} }));

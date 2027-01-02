@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stubSession } from './saved-data.js';
 import { stored } from './stored.js';
 
 const savedNames = async (page: Page) =>
@@ -15,6 +16,11 @@ async function newMixture(page: Page, name: string) {
 
 const openList = (page: Page) => page.getByRole('button', { name: 'Mixtures' }).click();
 const row = (page: Page, name: string) => page.getByTestId('mixture-row').filter({ hasText: name });
+
+async function signIn(page: Page) {
+	await stubSession(page, { signedIn: true });
+	await page.route(/\/api\/(mixtures|ingredients)/, (route) => route.abort());
+}
 
 async function choose(page: Page, name: string, item: string) {
 	await page.getByRole('button', { name: `More for ${name}` }).click();
@@ -39,6 +45,7 @@ test('tapping a mixture opens it, and the keyboard only acts when pressed', asyn
 });
 
 test('saving a mixture moves it out of Recent, and search finds it', async ({ page }) => {
+	await signIn(page); // Saving takes an account
 	await newMixture(page, 'Limoncello');
 	await newMixture(page, 'Falernum');
 	await openList(page);
@@ -58,6 +65,7 @@ test('saving a mixture moves it out of Recent, and search finds it', async ({ pa
 });
 
 test('a deleted mixture can be brought back, star and all', async ({ page }) => {
+	await signIn(page); // Saving takes an account
 	const url = await newMixture(page, 'Limoncello');
 	await newMixture(page, 'Falernum');
 	await openList(page);

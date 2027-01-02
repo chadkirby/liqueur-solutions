@@ -25,6 +25,7 @@
 	import { resolveRelativeUrl } from '#lib/utils.js';
 
 	import { persistenceContext } from '#lib/persistence.js';
+	import { toggleStar } from '#lib/keep-mixture.js';
 	import { wideScreen } from '#lib/wide-screen.js';
 
 	const [commit, commitTime] = version.split(' ');
@@ -292,9 +293,7 @@
 			type="button"
 			aria-label={`Save ${name}`}
 			aria-pressed={starred}
-			onclick={() =>
-				attempt(() => persistenceContext.toggleStar(id), `Couldn’t change the star of “${name}”.`)
-			}
+			onclick={() => attempt(() => toggleStar(id), `Couldn’t change the star of “${name}”.`)}
 			class="flex h-14 w-11 shrink-0 items-center justify-center text-primary-600"
 		>
 			{#if starred}

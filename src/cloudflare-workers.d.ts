@@ -4,4 +4,5 @@ declare module 'cloudflare:workers' {
 		/** D1 database for mixture files */
 		MIXTURES_DB?: import('@cloudflare/workers-types/2023-07-01').D1Database;
 	};
+	export function waitUntil(promise: Promise<unknown>): void;
 }

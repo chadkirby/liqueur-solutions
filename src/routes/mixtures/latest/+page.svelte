@@ -2,6 +2,8 @@
 	// The home screen app starts here, because iOS closes it whenever it needs the memory
 	import { getContext, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { PUBLIC_SIGN_IN } from '$app/env/public';
+	import { account } from '#lib/account.svelte.js';
 	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 	import { getLastOpened, setLastOpened } from '#lib/last-opened.js';
 	import { persistenceContext } from '#lib/persistence.js';
@@ -22,7 +24,9 @@
 			mixtures?.findOne({ id: getLastOpened() }) ?? mixtures?.findOne({}, { sort: { updated: -1 } })
 		);
 	});
-	const isSignedOut = $derived(!!$clerk && !$user);
+	const isSignedOut = $derived(
+		PUBLIC_SIGN_IN === 'better-auth' ? account.isSignedOut : !!$clerk && !$user,
+	);
 
 	$effect(() => {
 		if (!isReady || opened) return;

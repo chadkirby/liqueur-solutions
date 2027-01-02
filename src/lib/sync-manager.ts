@@ -17,6 +17,27 @@ class AppSyncManager extends SyncManager<any, any, any> {
 		await this.isReady();
 		return !!this.snapshots.findOne({ collectionName }, { reactive: false });
 	}
+
+	/**
+	 * The first sync in a browser deletes what the server doesn't have, unless there is a record of it
+	 * being added here. Add any record that is missing, so that it goes to the server instead.
+	 */
+	protected override async syncWithData(name: string, data: { items?: any[]; changes?: any }) {
+		if (!(await this.hasSynced(name))) {
+			const { collection } = this.getCollectionProperties(name);
+			const changes = this.changes.find({ collectionName: name }, { reactive: false }).fetch();
+			const known = new Set([
+				...(data.items ?? []).map(({ id }) => id),
+				...changes.filter(({ type }) => type === 'insert').map((change) => change.data.id),
+			]);
+			for (const item of collection.find({}, { reactive: false }).fetch()) {
+				if (known.has(item.id)) continue;
+				// Time 0 puts it before the other changes to the item
+				await this.changes.insert({ collectionName: name, time: 0, type: 'insert', data: item });
+			}
+		}
+		await super.syncWithData(name, data);
+	}
 }
 
 export const syncManager = new AppSyncManager({

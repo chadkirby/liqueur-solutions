@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import { PUBLIC_SIGN_IN } from '$app/env/public';
 	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
+	import AccountButton from './account/AccountButton.svelte';
 
 	// Get Clerk stores from context
 	const clerkStores = getContext<ClerkContext>(CLERK_CONTEXT_KEY);
@@ -31,7 +33,9 @@
 </script>
 
 <!-- Auth Buttons UI -->
-{#if $clerkUser}
+{#if PUBLIC_SIGN_IN === 'better-auth'}
+	<AccountButton />
+{:else if $clerkUser}
 	<div class="flex items-center gap-x-2 relative">
 		<!-- User Button with Dropdown -->
 		<button

@@ -16,6 +16,7 @@
 	import AuthButtons from './AuthButtons.svelte';
 	import TotalsBar from './TotalsBar.svelte';
 	import { persistenceContext } from '#lib/persistence.js';
+	import { toggleStar } from '#lib/keep-mixture.js';
 	import { shareModal } from '#lib/share-modal-store.svelte.ts';
 	import { wideScreen } from '#lib/wide-screen.js';
 
@@ -42,7 +43,7 @@
 
 	async function handleStar(event?: Event) {
 		event?.preventDefault();
-		await persistenceContext.toggleStar(storeId);
+		await toggleStar(storeId);
 	}
 </script>
 

@@ -3,12 +3,14 @@
 	import { Clerk } from '@clerk/clerk-js';
 	import { version } from '$app/env';
 	import { page, updated } from '$app/state';
-	import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
+	import { PUBLIC_CLERK_PUBLISHABLE_KEY, PUBLIC_SIGN_IN } from '$app/env/public';
 	import { writable } from 'svelte/store';
 	import { setContext } from 'svelte';
 	import { persistenceContext } from '#lib/persistence.js';
 	import { getLastOpened, setLastOpened } from '#lib/last-opened.js';
 	import { rollbar } from '#lib/rollbar.js';
+	import { watchAccount } from '#lib/account.svelte.js';
+	import { keepPendingMixture } from '#lib/keep-mixture.js';
 
 	import '../app.css';
 	import type { UserResource } from '@clerk/shared/types';
@@ -34,7 +36,7 @@
 	}
 
 	function removeTempFiles() {
-		persistenceContext
+		return persistenceContext
 			// Until a page with a mixture opens, the last one may be about to, so keep that
 			.removeTempFiles(() => page.params.id ?? getLastOpened())
 			.catch(report('Failed to delete old mixtures'));
@@ -54,7 +56,31 @@
 		location.reload();
 	});
 
+	async function startSync() {
+		await persistenceContext.startSync();
+		await removeTempFiles();
+		await persistenceContext.sendUnsentIngredients();
+	}
+
 	onMount(() => {
+		if (PUBLIC_SIGN_IN === 'better-auth') {
+			const stopWatching = watchAccount((user) => {
+				if (user) {
+					keepPendingMixture()
+						.catch(report('Failed to keep a mixture after signing in'))
+						.then(startSync)
+						.catch(report('Failed to start syncing'));
+				} else {
+					persistenceContext.stopSync();
+					removeTempFiles();
+				}
+			});
+			return () => {
+				stopWatching();
+				persistenceContext.dispose();
+			};
+		}
+
 		console.log('Clerk mount');
 		// Instantiate Clerk on first mount
 		const clerk = new Clerk(PUBLIC_CLERK_PUBLISHABLE_KEY);
@@ -77,10 +103,7 @@
 				clerkUser.set(user ?? null);
 				if (user) {
 					console.log('User signed in:', user.id);
-					persistenceContext
-						.startSync()
-						.then(removeTempFiles)
-						.catch(report('Failed to start syncing'));
+					startSync().catch(report('Failed to start syncing'));
 				} else {
 					persistenceContext.stopSync();
 					removeTempFiles();
