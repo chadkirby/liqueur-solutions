@@ -42,7 +42,7 @@
 
 	async function handleStar(event?: Event) {
 		event?.preventDefault();
-		persistenceContext.toggleStar(storeId);
+		await persistenceContext.toggleStar(storeId);
 	}
 </script>
 

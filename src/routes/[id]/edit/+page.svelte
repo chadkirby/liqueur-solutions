@@ -36,7 +36,7 @@
 		);
 
 		const localIngredientsCollection = persistenceContext.getIngredientsCollection(data.storeId);
-		await localIngredientsCollection?.isReady();
+		await localIngredientsCollection?.ready();
 		const localIngredients = localIngredientsCollection?.find({}).fetch() ?? [];
 
 		console.log('Comparing local and server mixture data for:', data.storeId, {
@@ -55,14 +55,14 @@
 			console.log('Syncing server data for:', data.storeId);
 
 			// Sync mixture metadata
-			persistenceContext.mixtureFiles?.replaceOne({ id: data.storeId }, data.serverMixture, {
+			await persistenceContext.mixtureFiles?.replaceOne({ id: data.storeId }, data.serverMixture, {
 				upsert: true,
 			});
 
 			// Sync ingredients data if provided (controlled by same shouldUpdate flag)
 			const ingredientsCollection = persistenceContext.getIngredientsCollection(data.storeId);
 			if (ingredientsCollection) {
-				await ingredientsCollection.isReady();
+				await ingredientsCollection.ready();
 
 				console.log(
 					'Syncing server ingredients data for:',
@@ -72,10 +72,12 @@
 				);
 
 				// Batch update ingredients
-				ingredientsCollection.batch(() => {
-					for (const ingredient of data.serverIngredients!) {
-						ingredientsCollection.replaceOne({ id: ingredient.id }, ingredient, { upsert: true });
-					}
+				await ingredientsCollection.batch(async () => {
+					await Promise.all(
+						data.serverIngredients!.map((ingredient) =>
+							ingredientsCollection.replaceOne({ id: ingredient.id }, ingredient, { upsert: true }),
+						),
+					);
 				});
 			}
 		} else {

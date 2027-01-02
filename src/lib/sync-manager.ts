@@ -1,6 +1,6 @@
 import { SyncManager } from '@signaldb/sync';
-import { EventEmitter } from '@signaldb/core';
-import createIndexedDBAdapter from '@signaldb/indexeddb';
+import { DefaultDataAdapter, EventEmitter } from '@signaldb/core';
+import { openStorage } from './storage.js';
 
 const errorEmitter = new EventEmitter();
 errorEmitter.on('error', (message: string) => {
@@ -11,7 +11,7 @@ errorEmitter.on('error', (message: string) => {
 export const syncManager = new SyncManager({
 	autostart: false,
 	debounceTime: 1000,
-	persistenceAdapter: (name) => createIndexedDBAdapter(name),
+	dataAdapter: new DefaultDataAdapter({ storage: openStorage }),
 	pull: async ({ apiPath }) => {
 		console.log('Fetching cloud files from:', apiPath);
 		const resp = await fetch(apiPath);
