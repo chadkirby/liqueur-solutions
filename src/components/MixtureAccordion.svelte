@@ -7,9 +7,10 @@
 		InMemoryMixture,
 		InMemorySubstance,
 	} from '#lib/mixture-types.js';
-	import { isMixture } from '#lib/mixture.js';
+	import { isMixture, type Mixture } from '#lib/mixture.js';
 	import { serializeToUrl } from '#lib/url-serialization.js';
 	import { Accordion, Dialog } from 'bits-ui';
+	import { PlusOutline } from 'flowbite-svelte-icons';
 	import { tick, untrack } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import AddSheet from './AddSheet.svelte';
@@ -34,9 +35,16 @@
 		id: string;
 		/** Whether the choice of ingredients to add is open */
 		isAdding?: boolean;
+		/** What the mixture is called, if it is inside another one */
+		name?: string;
 	}
 
-	let { mixtureStore, id: mixtureId, isAdding = $bindable(false) }: Props = $props();
+	let {
+		mixtureStore,
+		id: mixtureId,
+		isAdding = $bindable(false),
+		name: mixtureName,
+	}: Props = $props();
 
 	let mixture = $derived(mixtureStore.findMixture(mixtureId));
 
@@ -77,9 +85,15 @@
 
 	// The ingredient that is open for editing, if it is a mixture itself
 	let edited = $state({ id: '', name: '' });
+	// The whole mixture as it was when editing started, to go back to
+	let beforeEditing: Mixture | null = null;
 	let isAddingToEdited = $state(false);
-	function editContents({ id, name, item }: InMemoryIngredient) {
+	function editContents(
+		{ id, name, item }: InMemoryIngredient,
+		before = mixtureStore.snapshot().mixture,
+	) {
 		if (!isMixture(item)) return;
+		beforeEditing = before;
 		edited = { id, name: name || item.describe() };
 		// There is nothing else to do with an empty mixture
 		isAddingToEdited = item.size === 0;
@@ -87,6 +101,12 @@
 	function stopEditing() {
 		edited = { id: '', name: '' };
 		isAddingToEdited = false;
+	}
+
+	/** Undo everything since the dialog opened. Undo brings it back. */
+	function cancelEditing() {
+		if (beforeEditing) mixtureStore.restoreMixture(beforeEditing);
+		stopEditing();
 	}
 
 	function openCopyOfEdited() {
@@ -206,7 +226,7 @@
 			</Accordion.Item>
 		{:else}
 			<p class="border-b border-primary-200 bg-white px-2.5 py-6 text-center">
-				No ingredients yet. Tap Add to choose one.
+				No ingredients yet.
 			</p>
 		{/each}
 	</Accordion.Root>
@@ -215,10 +235,11 @@
 <AddSheet
 	{mixtureStore}
 	parentId={mixtureId}
+	parentName={mixtureName}
 	bind:open={isAdding}
-	onAddEmpty={(id) => {
+	onAddEmpty={(id, before) => {
 		const added = mixture?.getIngredient(id);
-		if (added) editContents(added);
+		if (added) editContents(added, before);
 	}}
 />
 
@@ -227,40 +248,49 @@
 		<Dialog.Overlay class="fixed inset-0 z-30 bg-primary-900/50" />
 		<Dialog.Content
 			onInteractOutside={(event) => event.preventDefault()}
-			class="fixed inset-0 z-30 m-auto flex max-w-2xl flex-col bg-primary-50 outline-hidden sm:h-[90vh]"
+			class="fixed inset-0 z-30 m-auto flex max-w-2xl flex-col bg-primary-50 outline-hidden sm:h-fit sm:max-h-[90vh] sm:min-h-96 sm:overflow-hidden sm:rounded-2xl"
 		>
 			{@const editedMixture = mixtureStore.findMixture(edited.id)}
 			<div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5">
 				<Dialog.Title class="truncate text-[17px] font-bold text-primary-900">
 					Editing {edited.name}
 				</Dialog.Title>
-				<Dialog.Close
-					class="rounded-full border border-primary-300 px-3 py-1.5 text-sm text-primary-800"
+				<button
+					type="button"
+					class="h-8 shrink-0 rounded-full border border-primary-300 px-3 text-[13px] text-primary-800"
+					onclick={openCopyOfEdited}
 				>
-					Done
-				</Dialog.Close>
+					Open a copy
+				</button>
 			</div>
 			{#if editedMixture}
 				<TotalsBar {mixtureStore} mixture={editedMixture} />
 			{/if}
 			<div class="flex-1 overflow-y-auto">
-				<MixtureAccordion {mixtureStore} id={edited.id} bind:isAdding={isAddingToEdited} />
+				<MixtureAccordion
+					{mixtureStore}
+					id={edited.id}
+					name={edited.name}
+					bind:isAdding={isAddingToEdited}
+				/>
+				<button
+					type="button"
+					class="m-2.5 flex h-9 max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-full border border-primary-300 bg-white pl-3 pr-4 text-sm text-primary-800"
+					onclick={() => (isAddingToEdited = true)}
+				>
+					<PlusOutline size="sm" class="shrink-0" />
+					<span class="truncate">Add ingredient to {edited.name}</span>
+				</button>
 			</div>
 			<div class="flex gap-2 border-t border-primary-300 bg-white p-2.5">
 				<button
 					type="button"
 					class={[buttonClass, 'bg-white text-primary-800']}
-					onclick={openCopyOfEdited}
+					onclick={cancelEditing}
 				>
-					Open a copy
+					Cancel
 				</button>
-				<button
-					type="button"
-					class={[buttonClass, 'bg-primary-800 text-white']}
-					onclick={() => (isAddingToEdited = true)}
-				>
-					Add
-				</button>
+				<Dialog.Close class={[buttonClass, 'bg-primary-800 text-white']}>Done</Dialog.Close>
 			</div>
 		</Dialog.Content>
 	</Dialog.Portal>

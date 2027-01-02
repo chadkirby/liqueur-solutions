@@ -629,6 +629,17 @@ export class MixtureStore {
 		this.update({ undoKey, updater: makeUpdater(newType), undoer: makeUpdater(originalType) });
 	}
 
+	/** Go back to an earlier version of the mixture, such as when edits are canceled. */
+	restoreMixture(mixture: Mixture, undoKey = `restoreMixture-${componentId()}`) {
+		const current = this._data.mixture;
+		if (current.getIngredientHash('') === mixture.getIngredientHash('')) return;
+		const makeUpdater = (target: Mixture) => (data: MixtureStoreData) => {
+			data.mixture = target.clone();
+			return data;
+		};
+		this.update({ undoKey, updater: makeUpdater(mixture), undoer: makeUpdater(current) });
+	}
+
 	updateAcidType(id: string, newType: AcidType, undoKey = `updateAcidType-${id}`): void {
 		const { ingredient } = this.findIngredient(id, this._data.mixture);
 		if (!ingredient) {

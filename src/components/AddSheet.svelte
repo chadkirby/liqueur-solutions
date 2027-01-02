@@ -14,12 +14,23 @@
 		mixtureStore: MixtureStore;
 		/** The mixture to add to */
 		parentId: string;
+		/** What that mixture is called, if it is inside another one */
+		parentName?: string;
 		open: boolean;
-		/** Called with the ID of an empty mixture that was added, which has to be filled */
-		onAddEmpty: (id: string) => void;
+		/**
+		 * Called with the ID of an empty mixture that was added, which has to be filled, and with the
+		 * whole mixture as it was before
+		 */
+		onAddEmpty: (id: string, before: Mixture) => void;
 	}
 
-	let { mixtureStore, parentId, open: isOpen = $bindable(), onAddEmpty }: Props = $props();
+	let {
+		mixtureStore,
+		parentId,
+		parentName,
+		open: isOpen = $bindable(),
+		onAddEmpty,
+	}: Props = $props();
 
 	function add(ingredient: Omit<IngredientToAdd, 'name'> & { name?: string }) {
 		return mixtureStore.addIngredientTo(parentId, { name: '', ...ingredient });
@@ -69,7 +80,10 @@
 		{
 			name: 'Empty mixture',
 			startsWith: 'Build a part from scratch',
-			add: () => onAddEmpty(add({ item: new Mixture(), mass: 100 })),
+			add: () => {
+				const before = mixtureStore.snapshot().mixture;
+				onAddEmpty(add({ item: new Mixture(), mass: 100 }), before);
+			},
 		},
 	];
 </script>
@@ -97,7 +111,7 @@
 					>
 						<div class="mb-3 flex items-center justify-between">
 							<Dialog.Title class="text-lg font-semibold text-primary-900">
-								Add an ingredient
+								{parentName ? `Add an ingredient to ${parentName}` : 'Add an ingredient'}
 							</Dialog.Title>
 							<Dialog.Close
 								aria-label="Close"
