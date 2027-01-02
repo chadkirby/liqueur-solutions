@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { expect, it, vi } from 'vitest';
-import { load } from './+page.server.js';
+import { GET } from './+server.js';
 
 vi.mock('#lib/cf-bindings.js', () => ({
 	getDB: () => {
@@ -10,8 +10,8 @@ vi.mock('#lib/cf-bindings.js', () => ({
 
 it('falls back to local data and says why when the database is unavailable', async () => {
 	vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
-	const result = await load({ params: { id: 'abc' }, locals: { userId: 'user123' } });
-	expect(result).toMatchObject({
+	const response = await GET({ params: { id: 'abc' }, locals: { userId: 'user123' } });
+	expect(await response.json()).toMatchObject({
 		serverMixture: null,
 		serverErrors: ['Failed to fetch mixture data: Database not available'],
 	});

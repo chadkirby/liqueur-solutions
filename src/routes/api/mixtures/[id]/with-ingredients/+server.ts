@@ -1,15 +1,23 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import { getDB } from '#lib/cf-bindings.js';
 import { getMixture, getAllIngredients } from '#lib/api-utils.js';
-import type { ServerLoadData } from './types.js';
+import type { ServerLoadData } from '../../../../[id]/edit/types.js';
 
-export const load = async ({
+/**
+ * The server's copy of a mixture, for the edit page. Everything is null when signed out.
+ */
+export const GET = async ({
 	params,
 	locals,
 }: {
 	params: { id: string };
 	locals: { userId?: string };
-}): Promise<ServerLoadData> => {
+}) => Response.json(await loadMixture(params, locals));
+
+async function loadMixture(
+	params: { id: string },
+	locals: { userId?: string },
+): Promise<ServerLoadData> {
 	if (!params.id) {
 		throw error(400, 'No mixture ID provided');
 	}
@@ -62,4 +70,4 @@ export const load = async ({
 			serverErrors: [`Failed to fetch mixture data: ${message}`],
 		};
 	}
-};
+}
