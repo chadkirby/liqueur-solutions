@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stored } from './stored.js';
+
+const savedNames = async (page: Page) =>
+	(await stored<{ id: string; name: string }>(page, 'mixtures')).map(({ name }) => name);
 
 /** Make a mixture with a name of its own, and leave it open. */
 async function newMixture(page: Page, name: string) {
 	await page.goto('/new');
 	const field = page.getByPlaceholder('Name your mixture');
 	await field.fill(name);
-	await expect(page).toHaveTitle(/Liqueur Solutions/);
-	await page.waitForTimeout(300); // The name is saved shortly after typing stops
+	await expect.poll(() => savedNames(page)).toContain(name);
 	return page.url();
 }
 
@@ -72,6 +75,7 @@ test('a deleted mixture can be brought back, star and all', async ({ page }) => 
 	await expect(page.getByRole('region', { name: 'Saved' }).getByTestId('mixture-row')).toHaveText(
 		/Limoncello/,
 	);
+	await expect.poll(() => savedNames(page)).toContain('Limoncello');
 	await page.goto(url);
 	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Limoncello');
 	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
@@ -83,6 +87,7 @@ test('a deleted mixture is gone after a reload', async ({ page }) => {
 	await openList(page);
 	await choose(page, 'Limoncello', 'Delete');
 	await expect(page.getByRole('status')).toContainText('Deleted “Limoncello”');
+	await expect.poll(() => savedNames(page)).toEqual(['Falernum']);
 	await page.reload();
 	await openList(page);
 	await expect(page.getByTestId('mixture-row')).toHaveText(/Falernum/);
