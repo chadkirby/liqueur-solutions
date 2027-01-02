@@ -21,7 +21,7 @@
 
 	// Subscribe to the user store to potentially unmount if user signs out while on page
 	const unsubscribeUser = clerkUser.subscribe((user) => {
-		if (browser && !user && clerkInstanceValue) {
+		if (browser && !user && clerkInstanceValue && userProfileContainer) {
 			// If user signs out, unmount the component
 			clerkInstanceValue.unmountUserProfile(userProfileContainer);
 		} else if (browser && user && clerkInstanceValue && userProfileContainer) {
