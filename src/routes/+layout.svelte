@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { Clerk } from '@clerk/clerk-js';
-	import { page } from '$app/state';
+	import { version } from '$app/env';
+	import { page, updated } from '$app/state';
 	import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
 	import { writable } from 'svelte/store';
 	import { setContext } from 'svelte';
 	import { persistenceContext } from '#lib/persistence.js';
+	import { getLastOpened, setLastOpened } from '#lib/last-opened.js';
 	import { rollbar } from '#lib/rollbar.js';
 
 	import '../app.css';
@@ -33,9 +35,24 @@
 
 	function removeTempFiles() {
 		persistenceContext
-			.removeTempFiles(() => page.params.id)
+			// Until a page with a mixture opens, the last one may be about to, so keep that
+			.removeTempFiles(() => page.params.id ?? getLastOpened())
 			.catch(report('Failed to delete old mixtures'));
 	}
+
+	$effect(() => {
+		if (page.route.id === '/[id]/edit' && page.params.id) setLastOpened(page.params.id);
+	});
+
+	// The home screen app has no reload button, so move to a new version when someone returns to it.
+	// SvelteKit looks for one each time the app comes back into view.
+	$effect(() => {
+		if (!updated.current || !matchMedia('(display-mode: standalone)').matches) return;
+		// On a slow connection the reload can open the old version again, so try only once
+		if (sessionStorage.getItem('reloadedFrom') === version) return;
+		sessionStorage.setItem('reloadedFrom', version);
+		location.reload();
+	});
 
 	onMount(() => {
 		console.log('Clerk mount');

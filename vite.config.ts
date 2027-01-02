@@ -21,6 +21,8 @@ export default defineConfig({
 			preprocess: vitePreprocess(),
 			adapter: adapter(),
 			version: { name: version },
+			// The service worker opens every page with the same HTML, so its links can't depend on the path
+			paths: { relative: false },
 		}),
 		svelteTesting(),
 	],
