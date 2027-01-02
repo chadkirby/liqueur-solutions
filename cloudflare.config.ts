@@ -30,6 +30,8 @@ export default defineConfig(({ isPreview, mode }) => {
 				// read data or change the Rollbar project.
 				...(isLive && { VITE_ROLLBAR_TOKEN: bindings.text('005f1f9049f64efe8d99d409bc17d31d') }),
 			},
+			// Only the live version may claim the domain, never a preview
+			...(isLive && { domains: ['liqueur-solutions.com'] }),
 			observability: { enabled: true },
 			workersDev: true,
 			previewUrls: true,
