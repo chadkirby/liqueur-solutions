@@ -185,9 +185,9 @@ export class Mixture implements CommonComponent {
 	}
 	/**
 	 * Add a quantity of an ingredient to the mixture and recompute
-	 * proportions.
+	 * proportions. It goes at the end, unless there is an index.
 	 */
-	addIngredient(ingredient: IngredientToAdd) {
+	addIngredient(ingredient: IngredientToAdd, index = this._ingredientList.length) {
 		const id = isMixture(ingredient.item)
 			? ingredient.item.id
 			: ingredient.id
@@ -199,7 +199,7 @@ export class Mixture implements CommonComponent {
 			item: ingredient.item,
 			mass: ingredient.mass,
 		};
-		this._ingredientList.push(ingredientItem);
+		this._ingredientList.splice(index, 0, ingredientItem);
 		return this;
 	}
 
@@ -423,7 +423,8 @@ export class Mixture implements CommonComponent {
 		this._id = `${getIdPrefix(this.id) ?? ''}${componentId()}`;
 		for (const { ingredient } of this.eachIngredient()) {
 			if (ingredient.item instanceof Mixture) {
-				ingredient.item.updateIds();
+				// A mixture's ID in the list has to be its own ID, or it can't be read again
+				ingredient.id = ingredient.item.updateIds().id;
 			} else {
 				ingredient.id = `${getIdPrefix(ingredient.id) ?? ''}${componentId()}`;
 			}

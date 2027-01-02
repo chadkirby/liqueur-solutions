@@ -160,7 +160,10 @@ describe('/api/mixtures/[id] endpoint', () => {
 			} as any;
 			vi.spyOn(zFileDataV2, 'safeParse').mockReturnValue({ success: true, data: validData } as any);
 			mockBoundStatement.run.mockRejectedValueOnce(new Error('Database fail'));
-			await expect(server.PUT(event)).rejects.toHaveProperty('status', 500);
+			await expect(server.PUT(event)).rejects.toMatchObject({
+				status: 500,
+				body: { message: expect.not.stringContaining('Database') },
+			});
 		});
 
 		it('returns 500 on database error', async () => {
@@ -209,7 +212,10 @@ describe('/api/mixtures/[id] endpoint', () => {
 		it('returns 500 on database error', async () => {
 			mockDB.batch.mockRejectedValueOnce(new Error('Database fail'));
 			const event = { params, locals } as any;
-			await expect(server.DELETE(event)).rejects.toHaveProperty('status', 500);
+			await expect(server.DELETE(event)).rejects.toMatchObject({
+				status: 500,
+				body: { message: expect.not.stringContaining('Database') },
+			});
 		});
 	});
 });

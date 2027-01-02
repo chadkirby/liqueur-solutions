@@ -46,6 +46,18 @@ test('a saved mixture is picked in a panel over the page, which closes', async (
 	await picker.getByTestId('mixture-row').last().getByRole('button').last().click();
 	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(4);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+
+	// It can still be edited and opened again
+	const volume = page.getByRole('textbox', { name: 'Total volume' });
+	await volume.fill('1500');
+	await volume.press('Enter');
+	await expect(volume).toHaveValue('1500');
+	await expect(page.getByTestId('mixture-row').filter({ hasText: 'Open now' })).toBeVisible();
+	// Saving takes a moment
+	await expect(async () => {
+		await page.reload();
+		await expect(volume).toHaveValue('1500', { timeout: 2000 });
+	}).toPass();
 });
 
 test('deleting from the list beside the editor can be undone', async ({ page }) => {

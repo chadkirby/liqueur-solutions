@@ -20,7 +20,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 		results = await stmt.bind(userId).all();
 	} catch (err: any) {
 		console.error(`[Mixtures] Error processing list:`, err.message, err);
-		throw error(500, `Failed to process GET: ${err.message}`);
+		throw error(500, 'Failed to list the mixtures');
 	}
 	const validMixtures = [];
 	const errorMessages: string[] = [];

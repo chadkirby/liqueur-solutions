@@ -1,7 +1,7 @@
 /**
  * Server-side endpoint for listing a user's files.
  */
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
 import { getDB } from '#lib/cf-bindings.js';
 import { zFileDataV2 } from '#lib/data-format.js';
@@ -65,8 +65,9 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 		await stmt.bind(userId, ...fields.map((field) => item[field as keyof typeof item])).run();
 		return Response.json({ ok: true });
 	} catch (err: any) {
+		if (isHttpError(err)) throw err;
 		console.error(`[PUT] Error processing mixture:`, err.message, err);
-		throw error(err.status ? err.status : 500, `Failed to process PUT: ${err.message}`);
+		throw error(500, 'Failed to save the mixture');
 	}
 };
 
@@ -88,6 +89,6 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[DELETE] Error processing mixture:`, err.message, err);
-		throw error(500, `Failed to process DELETE: ${err.message}`);
+		throw error(500, 'Failed to delete the mixture');
 	}
 };

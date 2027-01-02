@@ -44,6 +44,6 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 		return Response.json({ ok: true });
 	} catch (err: any) {
 		console.error(`[DELETE] Error processing ingredient:`, err.message, err);
-		throw error(500, `Failed to process DELETE: ${err.message}`);
+		throw error(500, 'Failed to delete the ingredients');
 	}
 };

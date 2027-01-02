@@ -117,6 +117,9 @@ describe('GET /api/mixtures', () => {
 	it('returns 500 on database error', async () => {
 		mockBoundStatement.all.mockRejectedValueOnce(new Error('Database failure'));
 		const event = { locals } as any;
-		await expect(GET(event)).rejects.toHaveProperty('status', 500);
+		await expect(GET(event)).rejects.toMatchObject({
+			status: 500,
+			body: { message: expect.not.stringContaining('Database') },
+		});
 	});
 });
