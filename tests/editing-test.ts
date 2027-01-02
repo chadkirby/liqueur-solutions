@@ -8,7 +8,7 @@ async function newMixture(page: Page) {
 test('a salt is measured in grams and can be changed to another salt', async ({ page }) => {
 	await newMixture(page);
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
-	await page.getByTestId('add-button').filter({ hasText: 'salt' }).click();
+	await page.getByRole('button', { name: 'Salt' }).click();
 
 	const salt = page.getByTestId('mixture-ingredient-accordion-header').last();
 	await expect(salt.getByRole('textbox').first()).toHaveValue('1.00');
@@ -99,7 +99,7 @@ test('undo brings back a removed ingredient, and takes away an added one', async
 	await expect(ingredients).toHaveCount(3);
 
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
-	await page.getByTestId('add-button').filter({ hasText: 'acid' }).click();
+	await page.getByRole('button', { name: 'Acid' }).click();
 	await expect(ingredients).toHaveCount(4);
 	await undo.click();
 	await expect(ingredients).toHaveCount(3);
@@ -107,4 +107,25 @@ test('undo brings back a removed ingredient, and takes away an added one', async
 	// What was undone is also what was saved
 	await page.reload();
 	await expect(ingredients).toHaveCount(3);
+});
+
+test('adding an ingredient scrolls to it', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 400 });
+	await newMixture(page);
+	const rows = page.getByTestId('mixture-ingredient-accordion-header');
+	const add = page.getByRole('button', { name: 'Add', exact: true });
+	const menu = page.getByRole('dialog', { name: 'Add an ingredient' });
+	for (const [i, choice] of ['Syrup', 'Salt', 'Citrus juice'].entries()) {
+		await add.click();
+		await menu.getByText(choice, { exact: true }).click();
+		await expect(rows).toHaveCount(4 + i);
+		await expect(menu).toHaveCount(0);
+		// Above the bottom bar, not just on screen behind it
+		await expect
+			.poll(async () => {
+				const row = (await rows.last().boundingBox())!;
+				return row.y + row.height < (await add.boundingBox())!.y && row.y > 90;
+			})
+			.toBe(true);
+	}
 });

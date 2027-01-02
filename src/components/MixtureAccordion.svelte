@@ -10,7 +10,7 @@
 	import { isMixture } from '#lib/mixture.js';
 	import { serializeToUrl } from '#lib/url-serialization.js';
 	import { Accordion, Dialog } from 'bits-ui';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import AddSheet from './AddSheet.svelte';
 	import {
@@ -42,6 +42,18 @@
 
 	// The ingredient ids whose details are open
 	let openRows = $state<string[]>([]);
+
+	// Show what was added, because it goes at the end of the list, which is often off screen
+	let list: HTMLElement | null = $state(null);
+	let knownIds: string[] | undefined;
+	$effect(() => {
+		const ids = mixture?.ingredientIds ?? [];
+		const added = ids.filter((id) => knownIds && !knownIds.includes(id));
+		knownIds = ids;
+		if (added.length !== 1) return;
+		const row = untrack(() => list)?.children[ids.indexOf(added[0])];
+		row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+	});
 
 	/** Tapping anywhere on a row opens it, except on the fields and buttons in it. */
 	function toggleRow(event: MouseEvent, id: string) {
@@ -108,6 +120,7 @@
 
 {#if mixture}
 	<Accordion.Root
+		bind:ref={list}
 		type="multiple"
 		bind:value={openRows}
 		class="mt-2 border-t border-primary-200 text-primary-700"
@@ -115,7 +128,10 @@
 		{#each mixture.eachIngredient() as { ingredient, mass } (ingredient.id)}
 			{@const id = ingredient.id}
 			{@const { what, name } = getIngredientLabel(ingredient)}
-			<Accordion.Item value={id} class="group border-b border-primary-200 bg-white">
+			<Accordion.Item
+				value={id}
+				class="group scroll-mb-24 scroll-mt-28 border-b border-primary-200 bg-white"
+			>
 				<!-- The arrow is the button that keyboards and screen readers use -->
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 				<div
@@ -198,9 +214,9 @@
 	{mixtureStore}
 	parentId={mixtureId}
 	bind:open={isAdding}
-	onAdd={(id) => {
+	onAddEmpty={(id) => {
 		const added = mixture?.getIngredient(id);
-		if (added && isMixture(added.item) && added.item.size === 0) editContents(added);
+		if (added) editContents(added);
 	}}
 />
 

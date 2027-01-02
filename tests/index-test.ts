@@ -154,12 +154,13 @@ test('can add all available ingredients', async ({ page }) => {
 	}
 	await expect(page.getByText('No ingredients yet')).toBeVisible();
 
-	const choices = ['spirit', 'sweetener', 'syrup', 'water', 'citrus juice', 'salt', 'acid'];
+	const choices = ['Spirit', 'Sweetener', 'Syrup', 'Water', 'Citrus juice', 'Salt', 'Acid'];
 	for (const [i, choice] of choices.entries()) {
 		await page.getByRole('button', { name: 'Add', exact: true }).click();
-		await page.getByTestId('add-button').getByText(choice, { exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Add an ingredient' });
+		await menu.getByText(choice, { exact: true }).click();
 		await expect(rows, `${choice} was added`).toHaveCount(i + 1);
-		await expect(page.getByTestId('add-button')).toHaveCount(0);
+		await expect(menu).toHaveCount(0);
 	}
 
 	// make sure we can show details on all items

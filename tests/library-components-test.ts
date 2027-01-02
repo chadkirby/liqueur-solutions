@@ -30,13 +30,13 @@ test('can add a saved mixture while editing a mixture inside another', async ({ 
 	await expect(page.getByTestId('mixture-list')).toBeVisible();
 	await page.goto('/new');
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
-	await page.getByRole('button', { name: 'empty mixture' }).click();
+	await page.getByRole('button', { name: 'Empty mixture' }).click();
 
 	const editor = page.getByRole('dialog', { name: /^Editing/ });
 	await expect(editor).toBeVisible();
 	// The choices close, and open again for what goes in the empty mixture
-	await expect(page.getByTestId('add-button-saved')).toHaveCount(1);
-	await page.getByRole('button', { name: 'saved mixture' }).click();
+	await expect(page.getByRole('dialog', { name: 'Add an ingredient' })).toHaveCount(1);
+	await page.getByRole('button', { name: 'Saved mixture' }).click();
 	const drawer = page.getByRole('dialog', { name: 'Saved Mixtures' });
 	await drawer.locator('button:not([disabled])').filter({ hasText: 'Add' }).first().click();
 
