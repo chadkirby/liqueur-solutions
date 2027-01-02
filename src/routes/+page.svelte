@@ -1,10 +1,10 @@
 <script>
+	import { goto } from '$app/navigation';
 	import AuthButtons from '../components/AuthButtons.svelte';
-	function handleGetStarted() {
-		window.location.href = '/new';
-	}
-	function handleLaunchApp() {
-		window.location.href = '/new';
+
+	// Opens a new mixture for people who don't have one yet
+	function openLastMixture() {
+		goto('/mixtures/latest');
 	}
 </script>
 
@@ -14,7 +14,7 @@
 		<div class="flex gap-3">
 			<button
 				class="rounded-full w-28 py-1 text-center border border-primary-300 text-primary-900 font-medium text-sm bg-white hover:bg-primary-50 transition"
-				on:click={handleLaunchApp}
+				on:click={openLastMixture}
 			>
 				Launch App
 			</button>
@@ -63,7 +63,7 @@
 			</div>
 			<button
 				class="px-8 py-3 bg-blue-600 text-white rounded-xl font-semibold shadow-lg hover:bg-blue-700 transition text-lg"
-				on:click={handleGetStarted}
+				on:click={openLastMixture}
 				aria-label="Get Started with Liqueur Solutions"
 			>
 				Get Started

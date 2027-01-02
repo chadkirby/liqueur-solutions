@@ -13,6 +13,26 @@ test('index page has landing content', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Get Started' })).toBeVisible();
 });
 
+for (const button of ['Get Started', 'Launch App']) {
+	test(`${button} opens the last mixture, or a new one the first time`, async ({ page }) => {
+		const name = page.getByPlaceholder('Name your mixture');
+		await page.goto('/');
+		await page.getByRole('button', { name: button }).click();
+		// The first time, this waits a few seconds for sign-in if that can't be reached
+		await expect(name).toBeVisible({ timeout: 10_000 });
+		const url = page.url();
+
+		await page.goto('/new');
+		await expect(name).toBeVisible();
+		await page.goto(url);
+		await expect(name).toBeVisible();
+		await page.goto('/');
+		await page.getByRole('button', { name: button }).click();
+		await expect(page).toHaveURL(url);
+		await expect(name).toBeVisible();
+	});
+}
+
 async function openTotals(page: Page) {
 	const arrow = page.getByRole('button', { name: 'Details of Totals' });
 	if ((await arrow.getAttribute('aria-expanded')) !== 'true') await arrow.click();
