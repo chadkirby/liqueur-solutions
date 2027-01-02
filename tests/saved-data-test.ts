@@ -167,6 +167,40 @@ async function stubClerk(page: Page, { signedIn }: { signedIn: boolean }) {
 	});
 }
 
+test('a mixture whose ingredients have not synced yet waits for a slow server', async ({
+	page,
+}) => {
+	await saveInBrowser(page, { 'signaldb-mixtures': [mixture] });
+	await page.route('**/with-ingredients', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 2500));
+		await route.fulfill({
+			json: {
+				storeId: mixture.id,
+				serverMixture: mixture,
+				serverIngredients:
+					savedData[`signaldb-ingredient-db-${mixture.id}` as keyof typeof savedData],
+				serverErrors: [],
+			},
+		});
+	});
+	await page.goto(`/${mixture.id}/edit`);
+	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
+});
+
+test('the last mixture is not cleaned up while it opens', async ({ page }) => {
+	await saveInBrowser(page, { ...savedData, 'signaldb-mixtures': mixtures });
+	await page.evaluate((id) => localStorage.setItem('lastOpened', id), mixture.id);
+	await stubClerk(page, { signedIn: false });
+	await page.clock.setFixedTime(NOW);
+	await page.route('**/with-ingredients', async (route) => {
+		// Hold the page back until the cleanup has run
+		await expect.poll(() => savedNames(page)).not.toContain('Old');
+		await route.fulfill({ status: 503 });
+	});
+	await page.goto('/mixtures/latest');
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue(mixture.name);
+});
+
 test('unstarred mixtures are deleted after 30 days, unless one is open', async ({ page }) => {
 	await saveInBrowser(page, {
 		...savedData,

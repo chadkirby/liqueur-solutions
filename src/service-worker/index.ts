@@ -40,7 +40,8 @@ async function openPage(request: Request): Promise<Response> {
 	const fromNetwork = fetch(request);
 	const slow = new Promise<undefined>((resolve) => setTimeout(resolve, SLOW_NETWORK_MS));
 	const response = await Promise.race([fromNetwork, slow]).catch(() => undefined);
-	return response ?? (await fromCache(SHELL)) ?? fromNetwork;
+	if (response && response.status < 500) return response;
+	return (await fromCache(SHELL)) ?? fromNetwork;
 }
 
 self.addEventListener('fetch', (event) => {

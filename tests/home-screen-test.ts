@@ -57,6 +57,46 @@ test('the home screen app opens the last mixture', async ({ page, request, baseU
 	await expect(nameInput).toHaveValue('Limoncello');
 });
 
+test('the home screen app opens the mixture last opened here, not one edited elsewhere', async ({
+	page,
+}) => {
+	await page.goto('/new');
+	await rename(page, 'Edited elsewhere');
+	await page.goto('/new');
+	await rename(page, 'Opened here');
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve, reject) => {
+				const open = indexedDB.open('signaldb-mixtures');
+				open.onsuccess = () => {
+					const transaction = open.result.transaction('items', 'readwrite');
+					const store = transaction.objectStore('items');
+					store.getAll().onsuccess = ({ target }) => {
+						const items = (target as IDBRequest<any[]>).result;
+						const item = items.find(({ name }) => name === 'Edited elsewhere');
+						store.put({ ...item, updated: '2100-01-01T00:00:00.000Z' });
+					};
+					transaction.onerror = () => reject(transaction.error);
+					transaction.oncomplete = () => resolve();
+				};
+			}),
+	);
+	await page.goto('/mixtures/latest');
+	await expect(page.getByPlaceholder('Name your mixture')).toHaveValue('Opened here');
+});
+
+test('the app opens when the server is failing', async ({ page, context }) => {
+	await openAndInstall(page);
+	let failures = 0;
+	await context.route('**/mixtures/latest', (route) => {
+		failures++;
+		return route.fulfill({ status: 503, body: 'Down' });
+	});
+	await page.goto('/mixtures/latest');
+	await expect(page.getByPlaceholder('Name your mixture')).toBeVisible();
+	expect(failures).toBe(1);
+});
+
 test('the home screen app starts a new mixture when there are none', async ({ page }) => {
 	await page.goto('/mixtures/latest');
 	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
