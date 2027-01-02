@@ -120,6 +120,22 @@ describe('/api/mixtures/[id] endpoint', () => {
 			await expect(server.PUT(event)).rejects.toHaveProperty('status', 400);
 		});
 
+		it('returns 400 if the data is for another mixture', async () => {
+			const data = {
+				id: 'mix2',
+				name: 'Test Mixture',
+				desc: 'desc',
+				rootIngredientId: 'root',
+				updated: new Date().toISOString(),
+				hash: 'hash',
+				starred: false,
+			};
+			vi.spyOn(zFileDataV2, 'safeParse').mockReturnValue({ success: true, data } as any);
+			const event = { params, locals, request: { json: async () => data } } as any;
+			await expect(server.PUT(event)).rejects.toHaveProperty('status', 400);
+			expect(mockDB.prepare).not.toHaveBeenCalled();
+		});
+
 		it('returns 200 and ok on success', async () => {
 			const validData: FileDataV2 = {
 				id: 'mix1',
@@ -160,7 +176,10 @@ describe('/api/mixtures/[id] endpoint', () => {
 			} as any;
 			vi.spyOn(zFileDataV2, 'safeParse').mockReturnValue({ success: true, data: validData } as any);
 			mockBoundStatement.run.mockRejectedValueOnce(new Error('Database fail'));
-			await expect(server.PUT(event)).rejects.toHaveProperty('status', 500);
+			await expect(server.PUT(event)).rejects.toMatchObject({
+				status: 500,
+				body: { message: expect.not.stringContaining('Database') },
+			});
 		});
 
 		it('returns 500 on database error', async () => {
@@ -209,7 +228,10 @@ describe('/api/mixtures/[id] endpoint', () => {
 		it('returns 500 on database error', async () => {
 			mockDB.batch.mockRejectedValueOnce(new Error('Database fail'));
 			const event = { params, locals } as any;
-			await expect(server.DELETE(event)).rejects.toHaveProperty('status', 500);
+			await expect(server.DELETE(event)).rejects.toMatchObject({
+				status: 500,
+				body: { message: expect.not.stringContaining('Database') },
+			});
 		});
 	});
 });

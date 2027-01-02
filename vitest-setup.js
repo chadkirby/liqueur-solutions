@@ -7,3 +7,15 @@ vi.mock('$app/env/public', () => ({
 	PUBLIC_SIGN_IN: 'better-auth',
 	PUBLIC_GOOGLE_CLIENT_ID: '',
 }));
+
+// jsdom has no media queries. Nothing matches, which gives the phone layout. Server tests run without a window.
+if (typeof window !== 'undefined') {
+	window.matchMedia ??= (media) =>
+		Object.assign(new EventTarget(), {
+			media,
+			matches: false,
+			onchange: null,
+			addListener() {},
+			removeListener() {},
+		});
+}

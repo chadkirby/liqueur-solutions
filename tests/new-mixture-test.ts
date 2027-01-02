@@ -97,7 +97,9 @@ test('a copy of a mixture survives slow storage and a reload', async ({ page }) 
 	await expect(nameInput).toHaveValue('Test Mixture');
 	const ingredientCount = await ingredients.count();
 
-	await page.locator('#open-copy-button').click();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
+	await page.getByRole('button', { name: 'More for Test Mixture' }).click();
+	await page.getByRole('menuitem', { name: 'Make a copy' }).click();
 	await expect(nameInput).toHaveValue('Test Mixture Copy');
 	await expect(ingredients).toHaveCount(ingredientCount);
 	expect(await sawError(), 'no error while copying').toBe(false);
@@ -116,15 +118,12 @@ test('importing a file saves each distinct mixture once', async ({ page }) => {
 	const sawError = await watchForErrorFlash(page);
 	await page.goto('/new');
 	const originalName = await page.getByPlaceholder('Name your mixture').inputValue();
-	await page.getByLabel('Files').click();
+	await page.getByRole('button', { name: 'Mixtures' }).click();
 
 	// Star the new mixture and export it, to get a file in the current format.
-	const savedMixture = page.locator('div.flex-row', {
-		has: page.getByText(originalName, { exact: true }),
-	});
-	await savedMixture.getByRole('button').first().click();
+	await page.getByRole('button', { name: `Save ${originalName}` }).click();
 	const downloadPromise = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Export All' }).click();
+	await page.getByRole('button', { name: 'Export saved mixtures' }).click();
 	const [exported] = JSON.parse(await readFile(await (await downloadPromise).path(), 'utf8'));
 	const named = (id: string, name: string) => ({ ...exported, mx: { ...exported.mx, id, name } });
 

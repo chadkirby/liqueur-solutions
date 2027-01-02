@@ -211,7 +211,10 @@ describe('/api/ingredients/[mxId]/[id] endpoint', () => {
 		it('returns 500 on database error', async () => {
 			mockBoundStatement.run.mockRejectedValueOnce(new Error('Database fail'));
 			const event = { params, locals } as any;
-			await expect(server.DELETE(event)).rejects.toHaveProperty('status', 500);
+			await expect(server.DELETE(event)).rejects.toMatchObject({
+				status: 500,
+				body: { message: expect.not.stringContaining('Database') },
+			});
 		});
 	});
 });

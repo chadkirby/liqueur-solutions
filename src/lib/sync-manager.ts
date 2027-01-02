@@ -2,6 +2,9 @@ import { SyncManager } from '@signaldb/sync';
 import { DefaultDataAdapter, EventEmitter } from '@signaldb/core';
 import { openStorage } from './storage.js';
 
+/** Without a limit, a stalled connection would keep everything that waits for a sync waiting */
+const STALLED_NETWORK_MS = 15000;
+
 const errorEmitter = new EventEmitter();
 errorEmitter.on('error', (message: string) => {
 	// display validation errors to the user
@@ -43,7 +46,7 @@ export const syncManager = new AppSyncManager({
 	dataAdapter: new DefaultDataAdapter({ storage: openStorage }),
 	pull: async ({ apiPath }) => {
 		console.log('Fetching cloud files from:', apiPath);
-		const resp = await fetch(apiPath);
+		const resp = await fetch(apiPath, { signal: AbortSignal.timeout(STALLED_NETWORK_MS) });
 		// handle 404
 		if (resp.status === 404) {
 			console.error('FilesDb: Cloud files not found');
@@ -62,6 +65,7 @@ export const syncManager = new AppSyncManager({
 			const response = await fetch(`${apiPath}/${item.id}`, {
 				method,
 				body: JSON.stringify(item),
+				signal: AbortSignal.timeout(STALLED_NETWORK_MS),
 			});
 			if (response.ok) return;
 			const message = await response.text();

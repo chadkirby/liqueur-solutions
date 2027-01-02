@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import adapter from '@sveltejs/adapter-cloudflare';
-import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vitest/config';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
+import { defineConfig } from 'vitest/config';
 
 // The commit and its time, such as "84d615d 2027-01-01T16:11:00-08:00", shown in the files drawer
 const version = execFileSync('git', ['log', '-1', '--format=%h %cI'], { encoding: 'utf8' }).trim();
@@ -15,6 +16,7 @@ const version = execFileSync('git', ['log', '-1', '--format=%h %cI'], { encoding
  */
 export default defineConfig({
 	plugins: [
+		tailwindcss(),
 		sveltekit({
 			preprocess: vitePreprocess(),
 			adapter: adapter(),

@@ -11,8 +11,11 @@
 		decrement: () => number;
 		format: (n: number) => string;
 		minMax?: { min: number; max: number };
-		divId?: string;
 		unitSuffix?: string;
+		/** What the number is, for screen readers */
+		label?: string;
+		/** A box of its own, or a number on the dark bar of totals */
+		variant?: 'box' | 'bar';
 		class?: string;
 	}
 
@@ -24,7 +27,8 @@
 		format,
 		minMax = { min: 0, max: Infinity },
 		unitSuffix = '',
-		divId,
+		label,
+		variant = 'box',
 		class: classProp,
 	}: Props = $props();
 
@@ -54,8 +58,16 @@
 	}
 	onDestroy(() => clearTimeout(problemTimer));
 
-	// Keep the message on screen when its field is near the right edge
-	function keepOnScreen(node: HTMLElement) {
+	function problemBubble(node: HTMLElement) {
+		// The message is inside the field, but touching it shouldn't drag or open the field
+		for (const type of ['touchstart', 'touchmove', 'touchend']) {
+			node.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+		}
+		node.addEventListener('click', (event) => {
+			event.preventDefault();
+			showProblem('');
+		});
+		// Keep it on screen when its field is near the right edge
 		const overflow = node.getBoundingClientRect().right + 8 - document.documentElement.clientWidth;
 		if (overflow > 0) node.style.left = `${-overflow}px`;
 	}
@@ -194,38 +206,58 @@
 	}
 </script>
 
-<div
-	id={divId}
-	class="relative flex items-center whitespace-nowrap font-mono leading-[18px] {classProp}"
+<!-- The unit is part of the field, so that it can be tapped and dragged too -->
+<label
+	use:touchHandler
+	class={[
+		'relative flex min-w-0 cursor-text items-center whitespace-nowrap font-mono',
+		variant === 'box' &&
+			'h-8 w-full rounded-md border border-primary-300 bg-white px-1 text-primary-900 min-[360px]:px-1.5 focus-within:border-blue-200 focus-within:ring-2 focus-within:ring-blue-200',
+		classProp,
+	]}
 >
 	<input
 		bind:this={input}
-		use:touchHandler
 		inputmode="decimal"
 		pattern="[0-9]*[.]?[0-9]*"
+		aria-label={label}
 		value={formattedValue}
 		onchange={handleChange}
 		onkeydown={handleKeyDown}
 		onfocus={handleFocus}
 		onblur={handleBlur}
-		onclick={(e) => e.stopPropagation()}
 		autocomplete="off"
-		class="
-				block
-				w-full
-				ls-rounded-box
-				{isKeyboardEditing ? 'text-center' : 'text-right'}
-			"
-	/><span class="ml-0.5 text-xs w-5">{unitSuffix}</span>
+		style:width={
+			variant === 'bar' ? `${isKeyboardEditing ? 6 : formattedValue.length}ch` : undefined
+		}
+		class={[
+			'min-w-0 bg-transparent p-0 text-base outline-hidden',
+			variant === 'box' && 'w-full',
+			// The line shows that the number can be changed
+			variant === 'bar' &&
+				'rounded-xs border-b border-primary-500 text-[17px] font-semibold leading-5 focus:ring-2 focus:ring-blue-200',
+			isKeyboardEditing ? 'text-center' : 'text-right',
+		]}
+	/>
+	{#if unitSuffix}
+		<span
+			class={[
+				'ml-1 shrink-0 font-sans text-xs',
+				variant === 'bar' ? 'text-primary-300' : 'text-primary-500',
+			]}
+		>
+			{unitSuffix}
+		</span>
+	{/if}
 	{#if problem}
 		{#key problem}
 			<span
-				use:keepOnScreen
+				use:problemBubble
 				role="alert"
-				class="absolute left-0 top-full z-20 mt-1 w-max max-w-52 whitespace-normal rounded-md bg-primary-800 px-2 py-1.5 text-left font-sans text-sm font-normal text-white shadow-lg"
+				class="absolute left-0 top-full z-20 mt-1 w-max max-w-52 whitespace-normal rounded-md bg-primary-800 px-2 py-1.5 text-left font-sans text-sm font-normal text-white shadow-lg ring-1 ring-white"
 			>
 				{problem}
 			</span>
 		{/key}
 	{/if}
-</div>
+</label>

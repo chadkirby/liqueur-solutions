@@ -13,10 +13,6 @@
 		$clerkInstance?.openSignIn({});
 	}
 
-	function handleSignUp() {
-		$clerkInstance?.openSignUp({});
-	}
-
 	function handleOpenUserProfile() {
 		$clerkInstance?.openUserProfile({});
 	}
@@ -44,7 +40,7 @@
 		<!-- User Button with Dropdown -->
 		<button
 			onclick={toggleUserDropdown}
-			class="rounded-full w-8 h-8 overflow-hidden focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+			class="rounded-full w-8 h-8 overflow-hidden focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
 			aria-label="User menu"
 		>
 			{#if $clerkUser.imageUrl}
@@ -71,20 +67,20 @@
 
 			<!-- Dropdown Panel -->
 			<div
-				class="absolute right-0 top-10 z-20 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 py-1"
+				class="absolute right-0 top-10 z-20 w-48 bg-white rounded-md shadow-lg border border-gray-200 py-1"
 				role="menu"
 				aria-orientation="vertical"
 			>
 				<button
 					onclick={handleOpenUserProfile}
-					class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-700"
+					class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-hidden focus:bg-gray-100"
 					role="menuitem"
 				>
 					Show Profile
 				</button>
 				<button
 					onclick={handleSignOut}
-					class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-700"
+					class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-hidden focus:bg-gray-100"
 					role="menuitem"
 				>
 					Sign Out
@@ -93,18 +89,11 @@
 		{/if}
 	</div>
 {:else}
-	<div class="flex items-center gap-x-2">
-		<button
-			onclick={handleSignIn}
-			class="rounded-full w-16 p-0.5 text-center border border-primary-300 dark:border-primary-400 text-primary-900 font-medium text-sm"
-		>
-			Sign in
-		</button>
-		<button
-			onclick={handleSignUp}
-			class="rounded-full w-16 p-0.5 text-center border border-primary-300 dark:border-primary-400 bg-white font-medium text-sm"
-		>
-			Sign up
-		</button>
-	</div>
+	<!-- The sign-in window also has a link to sign up -->
+	<button
+		onclick={handleSignIn}
+		class="h-8 shrink-0 rounded-full border border-primary-300 bg-white px-3 text-[13px] text-primary-800"
+	>
+		Sign in
+	</button>
 {/if}

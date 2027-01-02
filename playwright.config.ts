@@ -8,6 +8,8 @@ const config: PlaywrightTestConfig = {
 		port: 4173,
 	},
 	testDir: 'tests',
+	// It's a phone app first. Tests of the wide layout set their own size.
+	use: { viewport: { width: 390, height: 664 } },
 	testMatch: /(.+\.)?(test|spec)\.[jt]s/,
 	projects: [
 		{ name: 'chromium', use: { browserName: 'chromium' } },

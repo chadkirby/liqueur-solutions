@@ -2,36 +2,20 @@ import { digitsForDisplay } from './utils.js';
 
 export type MinMax = { min?: number; max?: number };
 
-/**
- * Increments the given number by a step size determined by its order
- * of magnitude.
- *
- * @param value - The number to be incremented.
- * @returns The incremented number.
- */
+/** Add a step that suits the size of the number, and that changes what is displayed. */
 export function increment(value: number, { min = 0, max = Infinity }: MinMax = {}) {
-	const step = findStep(value);
-	// how many digits are displayed (0, 1, or 2) corresponding to 100, 10.0, 1.00
-	const decimals = digitsForDisplay(value, max);
-	// smallest step that will be displayed
-	const smallestStep = Math.pow(10, -decimals);
-	if (step < smallestStep) {
-		return clamp(value + smallestStep, min, max);
-	}
-	// otherwise, use the normal step
-	return clamp(value + step, min, max);
+	return clamp(value + findVisibleStep(value, max), min, max);
 }
+
+/** Subtract a step that suits the size of the number, and that changes what is displayed. */
 export function decrement(value: number, { min = 0, max = Infinity }: MinMax = {}) {
-	const step = findStep(value);
+	return clamp(value - findVisibleStep(value, max), min, max);
+}
+
+function findVisibleStep(value: number, max: number) {
 	// how many digits are displayed (0, 1, or 2) corresponding to 100, 10.0, 1.00
-	const decimals = digitsForDisplay(value, max);
-	// smallest step that will be displayed
-	const smallestStep = Math.pow(10, -decimals);
-	if (step < smallestStep) {
-		return clamp(value + smallestStep, min, max);
-	}
-	// otherwise, use the normal step
-	return clamp(value - step, min, max);
+	const smallestStep = Math.pow(10, -digitsForDisplay(value, max));
+	return Math.max(findStep(value), smallestStep);
 }
 
 export function clamp(value: number, min: number, max: number) {

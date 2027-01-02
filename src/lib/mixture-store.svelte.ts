@@ -35,7 +35,6 @@ import {
 	citrusJuiceNames,
 	getCitrusPrefix,
 	type CitrusJuiceIdPrefix,
-	type CitrusJuiceName,
 } from './ingredients/citrus-ids.js';
 import { rollbar } from './rollbar.js';
 import {
@@ -236,10 +235,13 @@ export class MixtureStore {
 		}
 
 		const ingredientToAdd: IngredientToAdd = {
+			id, // Earlier changes in the undo history refer to it
 			name: targetIngredient.name,
-			mass: deepGet((mx) => mx.getIngredientMass(id), rootMx) || -1,
+			mass: Math.max(0, targetIngredient.mass),
 			item: targetIngredient.item,
 		};
+
+		const index = this.findMixture(parentId, rootMx)?.ingredientIds.indexOf(id);
 
 		this.update({
 			undoKey,
@@ -252,7 +254,7 @@ export class MixtureStore {
 				if (!parentMx) {
 					throw new Error(`Unable to find parent component ${parentId}`);
 				}
-				parentMx.addIngredient(ingredientToAdd);
+				parentMx.addIngredient(ingredientToAdd, index);
 				return data;
 			},
 		});
@@ -627,6 +629,17 @@ export class MixtureStore {
 		this.update({ undoKey, updater: makeUpdater(newType), undoer: makeUpdater(originalType) });
 	}
 
+	/** Go back to an earlier version of the mixture, such as when edits are canceled. */
+	restoreMixture(mixture: Mixture, undoKey = `restoreMixture-${componentId()}`) {
+		const current = this._data.mixture;
+		if (current.getIngredientHash('') === mixture.getIngredientHash('')) return;
+		const makeUpdater = (target: Mixture) => (data: MixtureStoreData) => {
+			data.mixture = target.clone();
+			return data;
+		};
+		this.update({ undoKey, updater: makeUpdater(mixture), undoer: makeUpdater(current) });
+	}
+
 	updateAcidType(id: string, newType: AcidType, undoKey = `updateAcidType-${id}`): void {
 		const { ingredient } = this.findIngredient(id, this._data.mixture);
 		if (!ingredient) {
@@ -678,32 +691,35 @@ export class MixtureStore {
 		if (!newName) {
 			throw new Error(`Unable to find citrus component ${newCitrusId}`);
 		}
+		const { ingredient: original, parentId } = this.findIngredient(id);
 		const originalCitrusPrefix = getCitrusPrefix(id);
-		const originalName = citrusJuiceNames.find((n) => originalCitrusPrefix?.includes(n));
-		if (!originalName) {
+		if (!original || !originalCitrusPrefix) {
 			throw new Error(`Unable to find citrus component ${id}`);
 		}
-		if (originalName === newName) return;
-		const makeUpdater = (targetCitrus: CitrusJuiceName) => {
+		if (originalCitrusPrefix === newCitrusId) return;
+
+		const juice = citrusFactory[newName](this.get('volume', id));
+		const replacement: InMemoryIngredient = {
+			id: juice.id,
+			name: newName,
+			mass: juice.mass,
+			item: juice,
+		};
+		// A juice's ID says which citrus it is, so the ID changes too. Undo and redo have to bring back
+		// the same IDs, because other changes in the undo history refer to them.
+		const makeUpdater = (from: InMemoryIngredient, to: InMemoryIngredient) => {
 			return (data: MixtureStoreData) => {
-				const mcx = this.findIngredient(id, data.mixture);
-				if (!mcx) {
-					throw new Error(`Unable to find component ${id}`);
+				if (!this.findMixture(parentId, data.mixture)?.replaceIngredient(from.id, to)) {
+					throw new Error(`Unable to find component ${from.id}`);
 				}
-				const newJuice = citrusFactory[targetCitrus](
-					deepGet((mx) => mx.getIngredientVolume(id), data.mixture) || 0,
-				);
-
-				data.mixture.replaceIngredient(id, {
-					name: targetCitrus,
-					mass: newJuice.mass,
-					item: newJuice,
-				});
-
 				return data;
 			};
 		};
-		this.update({ undoKey, updater: makeUpdater(newName), undoer: makeUpdater(originalName) });
+		this.update({
+			undoKey,
+			updater: makeUpdater(original, replacement),
+			undoer: makeUpdater(replacement, original),
+		});
 	}
 
 	solveTotal(

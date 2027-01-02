@@ -4,7 +4,8 @@ export type IdPrefix = `(${string})`;
 export type PrefixedId = `${IdPrefix}${string}`;
 
 export function getIdPrefix(id: string): IdPrefix | null {
-	const match = id.match(/^__[-\w]+__/i);
+	// As short as possible, because the random part of an ID can have underscores too
+	const match = id.match(/^__[-\w]+?__/i);
 	return (match?.at(0) as IdPrefix) ?? null;
 }
 

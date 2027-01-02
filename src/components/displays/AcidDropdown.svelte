@@ -8,27 +8,15 @@
 		componentId: string;
 		component: SubstanceComponent;
 		mixtureStore: MixtureStore;
-		class?: string | string[];
-		basis?: string;
-		onclick?: (e: Event) => void;
 	}
 
-	let {
-		componentId,
-		component,
-		mixtureStore,
-		class: classProp,
-		basis,
-		onclick = () => {},
-	}: Props = $props();
+	let { componentId, component, mixtureStore }: Props = $props();
 
 	let substanceId = $derived(component.substanceId);
 </script>
 
 <Dropdown
-	{basis}
-	class={classProp}
-	{onclick}
+	label="Type of acid"
 	value={substanceId}
 	onchange={(e) => mixtureStore.updateAcidType(componentId, e.currentTarget.value as AcidType)}
 >

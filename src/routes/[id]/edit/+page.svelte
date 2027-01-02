@@ -2,6 +2,12 @@
 	import { getTotals } from '#lib/utils.js';
 	import MixtureList from '../../../components/MixtureList.svelte';
 	import BottomNav from '../../../components/nav/BottomNav.svelte';
+	import FilesDrawer from '../../../components/nav/FilesDrawer.svelte';
+	import ShareModal from '../../../components/nav/ShareModal.svelte';
+	import TotalsPanel from '../../../components/TotalsPanel.svelte';
+	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
+	import { shareModal } from '#lib/share-modal-store.svelte.js';
+	import { wideScreen } from '#lib/wide-screen.js';
 	import { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { page } from '$app/state';
 
@@ -17,6 +23,7 @@
 	let mixtureName = $state<string>('');
 	let unsubscribeMixture: (() => void) | null = null;
 	let persistenceReady = $state(false);
+	let isAdding = $state(false);
 
 	// The store on screen, and how many of its changes are still being saved.
 	let openStore: MixtureStore | null = null;
@@ -164,7 +171,16 @@
 		}
 	});
 	const mixtureStore = $derived('error' in mixtureStoreOrErr ? null : mixtureStoreOrErr);
+	const storeId = $derived(mixtureStore?.storeId);
 	const error = $derived('error' in mixtureStoreOrErr ? mixtureStoreOrErr.error : null);
+
+	// Back and forward can switch to another mixture, which what is open doesn't belong to
+	$effect(() => {
+		void storeId;
+		isAdding = false;
+		filesDrawer.close();
+		shareModal.close();
+	});
 
 	onMount(async () => {
 		await persistenceContext.isReady(isStorageId(page.params.id) ? page.params.id : undefined);
@@ -184,7 +200,14 @@
 	<title>{mixtureName ? `${mixtureName} – Liqueur Solutions` : 'Loading…'}</title>
 </svelte:head>
 
-<div class="p-2 max-w-2xl mx-auto font-sans">
+<div
+	class={[
+		'mx-auto min-h-dvh bg-primary-50 font-sans',
+		wideScreen.current && mixtureStore && persistenceReady
+			? 'grid grid-cols-[clamp(280px,22vw,360px)_minmax(0,1fr)_clamp(280px,22vw,360px)]'
+			: 'max-w-2xl',
+	]}
+>
 	{#if !persistenceReady}
 		<div class="p-4 text-gray-600">Loading mixture…</div>
 	{:else if error}
@@ -193,7 +216,16 @@
 			<a href="/new" class="text-blue-600 hover:underline">Create a new mixture</a>
 		</div>
 	{:else if mixtureStore}
-		<MixtureList {mixtureStore} />
-		<BottomNav {mixtureStore} />
+		<FilesDrawer {mixtureStore} />
+		<!-- A copy has the same ingredient IDs, so start over, or what is open would carry over to it -->
+		{#key mixtureStore.storeId}
+			<MixtureList {mixtureStore} bind:isAdding />
+		{/key}
+		{#if wideScreen.current}
+			<TotalsPanel {mixtureStore} />
+		{:else}
+			<BottomNav {mixtureStore} onAdd={() => (isAdding = true)} />
+		{/if}
+		<ShareModal {mixtureStore} />
 	{/if}
 </div>

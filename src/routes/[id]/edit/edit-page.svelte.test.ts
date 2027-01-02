@@ -20,7 +20,7 @@ vi.mock('#lib/storage.js', () => ({ openStorage: () => undefined, deleteStorage:
 
 const volumeOf = (header: HTMLElement) => header.querySelector<HTMLInputElement>('input')!;
 const spirit = () => screen.getByTestId('mixture-ingredient-accordion-header');
-const undo = () => screen.getAllByRole('button', { name: /undo/i })[0];
+const undo = () => screen.getAllByRole('button', { name: 'Undo' })[0];
 
 describe('the mixture on screen', () => {
 	let id: string;

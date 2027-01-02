@@ -1,5 +1,6 @@
 import { test, assert, describe } from 'vitest';
 import { Mixture } from './mixture.js';
+import { citrusFactory, newSpirit } from './mixture-factories.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
 
 describe('mixture works', () => {
@@ -291,5 +292,34 @@ describe('volume without water', () => {
 			item: SubstanceComponent.new('sucrose'),
 		});
 		assert.equal(mx.volume, 0);
+	});
+});
+
+describe('updateIds', () => {
+	test('gives a mixture new IDs at every level, and it can still be read again', () => {
+		const portion = (name: string, item: Mixture) => ({ name, mass: item.mass, item });
+		const inner = new Mixture()
+			.addIngredient(portion('rum', newSpirit(100, 40)))
+			.addIngredient(portion('lemon', citrusFactory.lemon(30)));
+		const mixture = new Mixture().addIngredient(portion('inner', inner));
+		const before = mixture.serialize();
+		const description = mixture.describe();
+
+		mixture.updateIds();
+		const after = mixture.serialize();
+		const oldIds = new Set(before.map(({ id }) => id));
+		assert.equal(after.length, before.length);
+		assert.isFalse(after.some(({ id }) => oldIds.has(id)));
+		const check = (parent: Mixture) => {
+			for (const { ingredient } of parent.eachIngredient()) {
+				if (!(ingredient.item instanceof Mixture)) continue;
+				assert.equal(ingredient.id, ingredient.item.id);
+				check(ingredient.item);
+			}
+		};
+		check(mixture);
+		const reopened = Mixture.deserialize(mixture.id, after);
+		assert.deepEqual(reopened.serialize(), after);
+		assert.equal(reopened.describe(), description); // Citrus is recognized by its ID
 	});
 });

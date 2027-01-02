@@ -39,10 +39,10 @@
 	class={[
 		'flex',
 		'ls-rounded-box',
+		'text-sm!',
 		'cursor-pointer',
 		'w-full',
 		'bg-primary-50',
-		'dark:bg-primary-700',
 		'opacity-75',
 	]}
 >
