@@ -4,7 +4,7 @@
 		values: Array<number | string>;
 		formatOptions: FormatOptions[];
 		connector?: string;
-		onclick?: () => void;
+		onclick?: (event: MouseEvent) => void;
 	}
 	let { values, onclick, formatOptions, connector = ', ' }: Props = $props();
 
