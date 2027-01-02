@@ -1,48 +1,10 @@
-import { describe, it, expect, beforeEach, test, assert } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { Mixture } from './mixture.js';
-import { solver, solveMassForVolume, analyze } from './solver.js';
+import { solver, solveMassForVolume } from './solver.js';
 import { citrusFactory, newPreservative, newSpirit } from './mixture-factories.js';
 import { SubstanceComponent } from './ingredients/substance-component.js';
 import type { SubstanceId } from './ingredients/substances.js';
 import type { SolverTarget } from './mixture-types.js';
-
-describe('analyze analyzes deviations', () => {
-	test('should throw an error for target pH out of range', () => {
-		const mixture = new Mixture();
-		assert.throws(() => analyze(mixture, { volume: 100, abv: 40, brix: 0, molesH: 0 }));
-	});
-
-	test('should throw an error for target volume out of range', () => {
-		const mixture = new Mixture();
-		assert.throws(() => analyze(mixture, { volume: 0, abv: 40, brix: 0, molesH: 10 ** -7 }));
-	});
-
-	test('should return 0 deviations', () => {
-		const mixture = newSpirit(100, 40);
-		const analysis = analyze(mixture, { volume: 100, abv: 40, brix: 0, molesH: 10 ** -7 });
-		assert.approximately(analysis.deviations.abv, 0, 0.001);
-		assert.approximately(analysis.deviations.brix, 0, 0.001);
-		assert.approximately(analysis.deviations.molesH, 0, 0.001);
-		assert.approximately(analysis.deviations.volume, 0, 0.001);
-		assert.approximately(analysis.error, 0, 0.001);
-	});
-
-	test('should return abv deviations', () => {
-		const mixture = newSpirit(100, 40);
-		assert.approximately(
-			analyze(mixture, { volume: 100, abv: 50, brix: 0, molesH: 10 ** -7 }).deviations.abv,
-			-0.25,
-			0.001,
-			'40% actual abv + 25% is 50% target abv',
-		);
-		assert.approximately(
-			analyze(mixture, { volume: 100, abv: 30, brix: 0, molesH: 10 ** -7 }).deviations.abv,
-			0.25,
-			0.001,
-			'40% actual abv - 25% is 30% target abv',
-		);
-	});
-});
 
 describe('Mixture', () => {
 	let mixture: Mixture;
@@ -220,6 +182,75 @@ describe('a buffered ingredient alongside another acid', () => {
 		expect(malicScale).toBeCloseTo(1, 2);
 		// both have to change by exactly the same amount
 		expect(bufferScale / malicScale).toBeCloseTo(1, 6);
+	});
+});
+
+describe('proportions', () => {
+	const makeMixture = (...ingredients: [name: string, mass: number, item: SolverItem][]) =>
+		new Mixture(
+			undefined,
+			ingredients.map(([name, mass, item]) => ({ id: name, name, mass, item })),
+		);
+	type SolverItem = Mixture | SubstanceComponent;
+	const massOf = (mixture: Mixture, name: string) =>
+		[...mixture.eachIngredient()].find(({ ingredient }) => ingredient.name === name)!.mass;
+	const spirit = (abv: number) => newSpirit(100, abv);
+
+	it('makes 500 ml at 20% ABV and 20 Brix from vodka, sugar and water', () => {
+		const mixture = makeMixture(
+			['vodka', 100, spirit(40)],
+			['sugar', 100, SubstanceComponent.new('sucrose')],
+			['water', 100, SubstanceComponent.new('water')],
+		);
+		const result = solver(mixture, { volume: 500, abv: 20, brix: 20, pH: mixture.pH });
+		expect(result.volume).toBeCloseTo(500, 2);
+		expect(result.abv).toBeCloseTo(20, 3);
+		expect(result.brix).toBeCloseTo(20, 3);
+		expect(massOf(result, 'vodka')).toBeCloseTo(236.9, 1);
+		expect(massOf(result, 'sugar')).toBeCloseTo(104.5, 1);
+		expect(massOf(result, 'water')).toBeCloseTo(181.2, 1);
+	});
+
+	it('keeps the ratio between two sweeteners', () => {
+		const mixture = makeMixture(
+			['vodka', 100, spirit(40)],
+			['sucrose', 20, SubstanceComponent.new('sucrose')],
+			['allulose', 60, SubstanceComponent.new('allulose')],
+			['water', 100, SubstanceComponent.new('water')],
+		);
+		const result = mixture.clone().setBrix(mixture.brix + 5)!;
+		expect(massOf(result, 'sucrose')).toBeGreaterThan(20);
+		expect(massOf(result, 'allulose') / massOf(result, 'sucrose')).toBeCloseTo(3, 6);
+	});
+
+	it('does not dilute with an ingredient that has no bearing on the targets', () => {
+		const mixture = makeMixture(
+			['vodka', 300, spirit(40)],
+			['sugar', 100, SubstanceComponent.new('sucrose')],
+			['water', 100, SubstanceComponent.new('water')],
+			['salt', 2, SubstanceComponent.new('sodium-chloride')],
+		);
+		expect(massOf(mixture.clone().setAbv(20)!, 'salt')).toBeCloseTo(2, 2);
+	});
+
+	it('balances two spirits when there is no water to dilute them with', () => {
+		const mixture = makeMixture(['vodka', 100, spirit(40)], ['grain alcohol', 100, spirit(95)]);
+		const { volume, pH } = mixture;
+		const result = solver(mixture, { volume, abv: 50, brix: 0, pH });
+		expect(result.abv).toBeCloseTo(50, 3);
+		expect(massOf(result, 'vodka')).toBeGreaterThan(massOf(result, 'grain alcohol'));
+	});
+
+	it('rejects a strength that the ingredients can not reach at that sweetness', () => {
+		const mixture = makeMixture(
+			['vodka', 100, spirit(40)],
+			['sugar', 100, SubstanceComponent.new('sucrose')],
+			['water', 100, SubstanceComponent.new('water')],
+		);
+		const solve = (abv: number) => solver(mixture, { volume: 500, abv, brix: 20, pH: mixture.pH });
+		// With no water at all, it would be about 34.75%
+		expect(solve(34.7).abv).toBeCloseTo(34.7, 3);
+		expect(() => solve(34.8)).toThrow('Failed to converge');
 	});
 });
 
