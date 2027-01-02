@@ -8,7 +8,15 @@ errorEmitter.on('error', (message: string) => {
 	console.error('Sync error: ' + message);
 });
 
-export const syncManager = new SyncManager({
+class AppSyncManager extends SyncManager<any, any, any> {
+	/** Whether a collection has ever been synced in this browser, signed in now or not */
+	async hasSynced(collectionName: string) {
+		await this.isReady();
+		return !!this.snapshots.findOne({ collectionName }, { reactive: false });
+	}
+}
+
+export const syncManager = new AppSyncManager({
 	autostart: false,
 	debounceTime: 1000,
 	dataAdapter: new DefaultDataAdapter({ storage: openStorage }),
@@ -29,46 +37,21 @@ export const syncManager = new SyncManager({
 	},
 	push: async ({ apiPath }, { changes }) => {
 		console.log('Pushing changes to cloud:', apiPath, changes);
-		await Promise.all(
-			changes.added.map(async (item) => {
-				const response = await fetch(`${apiPath}/${item.id}`, {
-					method: 'PUT',
-					body: JSON.stringify(item),
-				});
-				const responseText = await response.text();
-				if (response.status >= 400 && response.status <= 499) {
-					errorEmitter.emit('error', responseText);
-					return;
-				}
-			}),
-		);
-
-		await Promise.all(
-			changes.modified.map(async (item) => {
-				const response = await fetch(`${apiPath}/${item.id}`, {
-					method: 'PUT',
-					body: JSON.stringify(item),
-				});
-				const responseText = await response.text();
-				if (response.status >= 400 && response.status <= 499) {
-					errorEmitter.emit('error', responseText);
-					return;
-				}
-			}),
-		);
-
-		await Promise.all(
-			changes.removed.map(async (item) => {
-				const response = await fetch(`${apiPath}/${item.id}`, {
-					method: 'DELETE',
-					body: JSON.stringify(item),
-				});
-				const responseText = await response.text();
-				if (response.status >= 400 && response.status <= 499) {
-					errorEmitter.emit('error', responseText);
-					return;
-				}
-			}),
-		);
+		const send = (method: 'PUT' | 'DELETE') => async (item: any) => {
+			const response = await fetch(`${apiPath}/${item.id}`, {
+				method,
+				body: JSON.stringify(item),
+			});
+			if (response.ok) return;
+			const message = await response.text();
+			// Throwing keeps the changes, to send again on the next sync
+			if (response.status === 401 || response.status >= 500) {
+				throw new Error(`Failed to ${method} ${apiPath}/${item.id}: ${message}`);
+			}
+			// The server will never accept this change, so drop it
+			errorEmitter.emit('error', message);
+		};
+		await Promise.all([...changes.added, ...changes.modified].map(send('PUT')));
+		await Promise.all(changes.removed.map(send('DELETE')));
 	},
 });

@@ -10,7 +10,7 @@ import {
 	type UnifiedSerializationDataV2,
 } from '#lib/data-format.js';
 import { browser } from '$app/env';
-import { openStorage } from './storage.js';
+import { deleteStorage, openStorage } from './storage.js';
 import { syncManager } from './sync-manager.js';
 
 function listen(collection: SchemaCollection<any, any>, name: string) {
@@ -23,6 +23,8 @@ function listen(collection: SchemaCollection<any, any>, name: string) {
 }
 
 let isSyncing = false;
+
+const TEMP_FILE_DAYS = 30;
 
 function storedIn(databaseName: string) {
 	return new DefaultDataAdapter({ storage: () => openStorage(databaseName) });
@@ -90,6 +92,15 @@ function ingredientsEndpoint(id: string) {
 }
 function ingredientsIndexedDbName(id: string) {
 	return `ingredient-db-${id}`;
+}
+
+async function closeIngredientsCollection(id: string) {
+	const collectionId = getIngredientsCollectionId(id);
+	const collection = collections.get(collectionId);
+	if (!collection) return;
+	collections.delete(collectionId);
+	await syncManager.removeCollection(collectionId);
+	await collection.dispose();
 }
 
 export const persistenceContext = {
@@ -163,6 +174,8 @@ export const persistenceContext = {
 			const mixturesCollection = getMixturesCollection()!;
 			const ingredientsCollection = getIngredientsCollection(item.id)!;
 			const existing = mixturesCollection.findOne({ id: item.id }, { reactive: false });
+			// Only toggleStar() changes the star. The caller's copy may be from before it was toggled.
+			if (existing) data.starred = existing.starred;
 			if (!deepEqual(existing, data)) {
 				await mixturesCollection.replaceOne(
 					{ id: item.id },
@@ -202,12 +215,44 @@ export const persistenceContext = {
 			return true;
 		});
 		if (!removed) return false;
-		const collectionId = getIngredientsCollectionId(id);
-		collections.delete(collectionId); // Remove from collections map
-		await syncManager.sync(collectionId); // Ensure sync is done
-		await syncManager.removeCollection(collectionId); // Remove from sync manager
-		await ingredientsCollection.dispose(); // Dispose the collection
+		try {
+			if (isSyncing) await syncManager.sync(getIngredientsCollectionId(id)); // Ensure sync is done
+		} finally {
+			await closeIngredientsCollection(id);
+		}
 		return true;
+	},
+	/**
+	 * Delete the mixtures that aren't starred and haven't been opened or edited in 30 days.
+	 * @param getOpenId returns the ID of the mixture on screen, which is kept
+	 */
+	async removeTempFiles(getOpenId: () => string | undefined) {
+		if (!browser) return;
+		await persistenceContext.isReady();
+		// A mixture may have been starred on another device since, so look there first. When signed
+		// out we can't, so leave everything until the next sign-in.
+		if (isSyncing) {
+			await syncManager.sync('mixtures');
+		} else if (await syncManager.hasSynced('mixtures')) {
+			return;
+		}
+		const cutoff = new Date();
+		cutoff.setDate(cutoff.getDate() - TEMP_FILE_DAYS);
+		const isTemp = { starred: { $ne: true }, updated: { $lt: cutoff.toISOString() } };
+		const mixturesCollection = getMixturesCollection()!;
+		// Remove them together, so that the list is right at once however many there are
+		const ids = await inOrder(async () => {
+			const tempFiles = mixturesCollection.find(isTemp, { reactive: false }).fetch();
+			const ids = tempFiles.map(({ id }) => id).filter((id) => id !== getOpenId());
+			if (ids.length) await mixturesCollection.removeMany({ id: { $in: ids } });
+			return ids;
+		});
+		await Promise.all(
+			ids.map(async (id) => {
+				await closeIngredientsCollection(id); // An open database can't be deleted
+				await deleteStorage(ingredientsIndexedDbName(id));
+			}),
+		);
 	},
 	async toggleStar(id: string) {
 		const mixturesCollection = getMixturesCollection();

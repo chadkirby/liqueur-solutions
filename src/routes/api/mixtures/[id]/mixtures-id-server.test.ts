@@ -30,6 +30,7 @@ describe('/api/mixtures/[id] endpoint', () => {
 		};
 		mockDB = {
 			prepare: vi.fn().mockReturnValue(mockPreparedStatement),
+			batch: vi.fn(),
 		};
 		locals = { userId: 'user123' };
 		params = { id: 'mix1' };
@@ -187,17 +188,26 @@ describe('/api/mixtures/[id] endpoint', () => {
 			await expect(server.DELETE(event)).rejects.toHaveProperty('status', 500);
 		});
 
-		it('returns 200 and ok on success', async () => {
-			mockBoundStatement.run.mockResolvedValueOnce({ success: true });
+		it('deletes the mixture and its ingredients', async () => {
+			mockDB.batch.mockResolvedValueOnce([{ success: true }, { success: true }]);
 			const event = { params, locals } as any;
 			const response = await server.DELETE(event);
 			expect(response.status).toBe(200);
 			const bodyData = await readResponseBody(response.body!);
 			expect(bodyData).toEqual({ ok: true });
+			expect(mockDB.batch).toHaveBeenCalledWith([mockBoundStatement, mockBoundStatement]);
+			expect(mockDB.prepare.mock.calls).toEqual([
+				['DELETE FROM mixtures WHERE userid = ? AND id = ?'],
+				['DELETE FROM ingredients WHERE userid = ? AND mx_id = ?'],
+			]);
+			expect(mockPreparedStatement.bind.mock.calls).toEqual([
+				['user123', 'mix1'],
+				['user123', 'mix1'],
+			]);
 		});
 
 		it('returns 500 on database error', async () => {
-			mockBoundStatement.run.mockRejectedValueOnce(new Error('Database fail'));
+			mockDB.batch.mockRejectedValueOnce(new Error('Database fail'));
 			const event = { params, locals } as any;
 			await expect(server.DELETE(event)).rejects.toHaveProperty('status', 500);
 		});
