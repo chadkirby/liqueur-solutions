@@ -1,7 +1,6 @@
 {
 	"id": "/",
 	"name": "Liqueur Solutions",
-	"short_name": "Liqueur",
 	"description": "Calculator for cocktails, liqueurs and syrups",
 	"start_url": "/mixtures/latest",
 	"scope": "/",
