@@ -381,3 +381,25 @@ describe('Mixture store solver', () => {
 		expect(() => store.solveTotal('abv', 200)).toThrowError();
 	});
 });
+
+describe('an ingredient of a mixture inside a mixture', () => {
+	it('can have its amount changed, and changed back', () => {
+		const store = new MixtureStore();
+		const innerId = store.addIngredientTo(null, {
+			name: 'liqueur',
+			mass: 0,
+			item: new Mixture(),
+		});
+		const inner = (store.mixture.getIngredient(innerId)!.item as Mixture).id;
+		const spiritId = store.addIngredientTo(inner, standardSpirit(100));
+		expect(store.get('volume', spiritId)).toBeCloseTo(100, 1);
+
+		store.increment('volume', spiritId);
+		expect(store.get('volume', spiritId)).toBeGreaterThan(100);
+		store.setVolume(spiritId, 250);
+		expect(store.get('volume', spiritId)).toBeCloseTo(250, 1);
+		store.undo();
+		store.undo();
+		expect(store.get('volume', spiritId)).toBeCloseTo(100, 1);
+	});
+});

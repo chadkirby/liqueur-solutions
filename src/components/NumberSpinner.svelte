@@ -1,8 +1,8 @@
 <!-- NumberSpinner.svelte -->
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { digitsForDisplay } from '#lib/utils.js';
 	import { UnreachableTargetError } from '#lib/unreachable-target.js';
+	import { digitsForDisplay } from '#lib/utils.js';
 
 	interface Props {
 		value: number;

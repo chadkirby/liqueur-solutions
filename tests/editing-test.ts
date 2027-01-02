@@ -52,6 +52,8 @@ test('the buttons in the mixtures list only act when pressed', async ({ page }) 
 	await page.keyboard.press('Tab');
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
 	await expect(page).toHaveURL(secondUrl);
+	// Nothing was added either
+	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
 
 	await enabled('Open').focus();
 	await page.keyboard.press('Enter');

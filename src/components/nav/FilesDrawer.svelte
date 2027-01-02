@@ -9,6 +9,7 @@
 		StarSolid,
 		StarOutline,
 	} from 'flowbite-svelte-icons';
+	import { version } from '$app/env';
 	import { filesDrawer } from '#lib/files-drawer-store.svelte.ts';
 	import { isStorageId, toStorageId, type StorageId } from '#lib/storage-id.js';
 	import { openFile, openFileInNewTab } from '#lib/open-file.js';
@@ -23,15 +24,21 @@
 
 	import { persistenceContext } from '#lib/persistence.js';
 
+	const [commit, commitTime] = version.split(' ');
+	const versionDate = new Date(commitTime).toLocaleString(navigator.language, {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+	});
+
 	interface Props {
 		mixtureStore: MixtureStore;
 	}
 
 	const tempFiles = $derived(
-		persistenceContext.mixtureFiles?.find({ starred: false }, { sort: { accessTime: -1 } }).fetch(),
+		persistenceContext.mixtureFiles?.find({ starred: false }, { sort: { updated: -1 } }).fetch(),
 	);
 	const starredFiles = $derived(
-		persistenceContext.mixtureFiles?.find({ starred: true }, { sort: { accessTime: -1 } }).fetch(),
+		persistenceContext.mixtureFiles?.find({ starred: true }, { sort: { updated: -1 } }).fetch(),
 	);
 
 	const { mixtureStore }: Props = $props();
@@ -280,6 +287,9 @@
 				class="block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-900 file:mr-1 file:cursor-pointer file:border file:border-solid file:border-gray-500 file:bg-[#efefef] file:px-1.5 file:py-0.5"
 			/>
 		</section>
+		<p class="text-xs text-primary-600" data-testid="app-version">
+			Version {versionDate} ({commit})
+		</p>
 	</div>
 {/snippet}
 
