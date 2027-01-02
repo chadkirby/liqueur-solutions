@@ -61,7 +61,7 @@ async function loadMixture(
 		};
 	} catch (err) {
 		console.warn('Failed to fetch server data for mixture:', storeId, err);
-		const message = isHttpError(err) ? err.body.message : (err as Error).message;
+		const message = isHttpError(err) ? err.body.message : 'Database error';
 		// Don't throw - gracefully degrade to client-only mode
 		return {
 			storeId,

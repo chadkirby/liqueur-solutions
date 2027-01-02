@@ -16,3 +16,13 @@ it('falls back to local data and says why when the database is unavailable', asy
 		serverErrors: ['Failed to fetch mixture data: Database not available'],
 	});
 });
+
+it('returns nothing when signed out', async () => {
+	const response = await GET({ params: { id: 'abc' }, locals: {} });
+	expect(await response.json()).toEqual({
+		storeId: 'abc',
+		serverMixture: null,
+		serverIngredients: null,
+		serverErrors: null,
+	});
+});

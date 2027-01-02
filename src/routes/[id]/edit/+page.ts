@@ -4,6 +4,7 @@ import { isStorageId } from '#lib/storage-id.js';
 import type { ServerLoadData } from './types.js';
 
 const SLOW_NETWORK_MS = 2000;
+const STALLED_NETWORK_MS = 15000;
 
 /** Whether all of a mixture is in this browser. Its name can sync before its ingredients do. */
 async function isStored(id: string) {
@@ -37,8 +38,8 @@ export async function load({
 	try {
 		const response = await fetch(
 			`/api/mixtures/${encodeURIComponent(params.id)}/with-ingredients`,
-			// A mixture that isn't in this browser can only come from the server, so wait for it
-			{ signal: stored ? AbortSignal.timeout(SLOW_NETWORK_MS) : undefined },
+			// A mixture that isn't in this browser can only come from the server, so wait longer for it
+			{ signal: AbortSignal.timeout(stored ? SLOW_NETWORK_MS : STALLED_NETWORK_MS) },
 		);
 		if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
 		return await response.json();

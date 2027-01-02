@@ -38,8 +38,13 @@ async function fromCache(path: string) {
 
 async function openPage(request: Request): Promise<Response> {
 	const fromNetwork = fetch(request);
-	const slow = new Promise<undefined>((resolve) => setTimeout(resolve, SLOW_NETWORK_MS));
+	let timer: number | undefined;
+	const slow = new Promise<undefined>((resolve) => {
+		timer = setTimeout(resolve, SLOW_NETWORK_MS);
+	});
 	const response = await Promise.race([fromNetwork, slow]).catch(() => undefined);
+	clearTimeout(timer);
+	fromNetwork.catch(() => {}); // It can still fail after the stored page has been used
 	if (response && response.status < 500) return response;
 	return (await fromCache(SHELL)) ?? fromNetwork;
 }

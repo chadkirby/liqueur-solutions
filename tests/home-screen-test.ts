@@ -97,10 +97,57 @@ test('the app opens when the server is failing', async ({ page, context }) => {
 	expect(failures).toBe(1);
 });
 
-test('the home screen app starts a new mixture when there are none', async ({ page }) => {
+test('the app opens when the network is slow', async ({ page, context }) => {
+	await openAndInstall(page);
+	await context.route('**/mixtures/latest', () => {}); // Never answers
 	await page.goto('/mixtures/latest');
-	await expect(page.getByTestId('mixture-ingredient-accordion-header')).toHaveCount(3);
+	await expect(page.getByPlaceholder('Name your mixture')).toBeVisible();
 });
+
+test('files of older versions are deleted', async ({ page }) => {
+	await page.goto('/favicon.png'); // Same origin, but the app isn't running yet
+	await page.evaluate(() => caches.open('app older'));
+	await openAndInstall(page);
+	await expect
+		.poll(() => page.evaluate(() => caches.keys()))
+		.toEqual([expect.stringMatching(/^app [0-9a-f]{7,} /)]);
+});
+
+for (const [description, mode, expectedLoads] of [
+	['the home screen app reloads once for a new version', 'standalone', 2],
+	['a browser tab does not reload for a new version', 'browser', 1],
+] as const) {
+	test(description, async ({ page }) => {
+		await page.addInitScript((mode) => {
+			const matchMedia = window.matchMedia.bind(window);
+			window.matchMedia = (query) =>
+				query.includes('display-mode')
+					? ({ matches: query.includes(mode) } as MediaQueryList)
+					: matchMedia(query);
+		}, mode);
+		let loads = 0;
+		page.on('load', () => loads++);
+		await page.goto('/new');
+		const nameInput = page.getByPlaceholder('Name your mixture');
+		await expect(nameInput).toBeVisible();
+
+		// The server still sends the old version, as the stored copy would on a slow connection
+		await page.route('**/_app/version.json', (route) =>
+			route.fulfill({ json: { version: 'new' } }),
+		);
+		for (let i = 0; i < 2; i++) {
+			const checked = page.waitForResponse('**/_app/version.json');
+			await page.evaluate(() =>
+				document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+			);
+			await checked;
+			await page.waitForTimeout(500);
+			await expect(nameInput).toBeVisible();
+			if (mode === 'browser') break; // It already knows, so it doesn't check again
+		}
+		expect(loads).toBe(expectedLoads);
+	});
+}
 
 test('the app works offline', async ({ page, context }) => {
 	await openAndInstall(page);
