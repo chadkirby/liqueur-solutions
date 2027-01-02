@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { getContext, onMount, onDestroy } from 'svelte';
-	import type { Writable } from 'svelte/store';
 	import type { Clerk } from '@clerk/clerk-js';
-	import type { UserResource } from '@clerk/types';
 	import { browser } from '$app/env';
 	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 
@@ -38,7 +36,7 @@
 			console.log('Mounting UserProfile component...');
 			clerkInstanceValue.mountUserProfile(userProfileContainer, {
 				// Add appearance options if needed, e.g.,
-				// appearance: { baseTheme: experimental__simple }
+				// appearance: { theme: 'simple' }
 			});
 		} else {
 			console.log('Conditions not met for mounting UserProfile:', {

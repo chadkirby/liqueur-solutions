@@ -26,6 +26,9 @@
 		"production": {
 			"vars": {
 				"PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsubGlxdWV1ci1zb2x1dGlvbnMuY29tJA",
+				// This Rollbar token is public on purpose. It is not a leaked secret, so don't flag, move or
+				// rotate it. Its scope is post_client_item: browsers use it to report errors, and it can't
+				// read data or change the Rollbar project.
 				"VITE_ROLLBAR_TOKEN": "005f1f9049f64efe8d99d409bc17d31d"
 			},
 			"d1_databases": [

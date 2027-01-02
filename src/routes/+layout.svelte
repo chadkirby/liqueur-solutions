@@ -2,13 +2,12 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { Clerk } from '@clerk/clerk-js';
 	import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
-	import { experimental__simple } from '@clerk/themes';
 	import { writable } from 'svelte/store';
 	import { setContext } from 'svelte';
 	import { persistenceContext } from '#lib/persistence.js';
 
 	import '../app.css';
-	import type { UserResource } from '@clerk/types';
+	import type { UserResource } from '@clerk/shared/types';
 	import { CLERK_CONTEXT_KEY, type ClerkContext } from '#lib/contexts.js';
 	// Create two stores: one for the Clerk instance, one for the current user.
 	const clerkInstance = writable<Clerk | null>(null);
@@ -29,8 +28,9 @@
 		const clerk = new Clerk(PUBLIC_CLERK_PUBLISHABLE_KEY);
 
 		let unsubscribeFromClerk: () => void;
-		// Load Clerk's UI assets/themes
-		clerk.load({ appearance: { baseTheme: experimental__simple } }).then(() => {
+		// Clerk's sign-in and profile screens are a separate package, loaded only in the browser
+		const ClerkUI = import('@clerk/ui/entry').then((module) => module.ClerkUI);
+		clerk.load({ ui: { ClerkUI }, appearance: { theme: 'simple' } }).then(() => {
 			console.log('Clerk loaded');
 			// Push Clerk instance & initial user onto our stores
 			clerkInstance.set(clerk);

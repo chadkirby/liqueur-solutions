@@ -1,6 +1,6 @@
 import type { R2Bucket } from './cf-bindings.js';
 import type { Clerk } from '@clerk/clerk-js';
-import type { UserResource } from '@clerk/types';
+import type { UserResource } from '@clerk/shared/types';
 import type { Writable } from 'svelte/store';
 import type { MixtureStore } from './mixture-store.svelte.js';
 
