@@ -42,4 +42,8 @@ Deploys keep the Worker's `CLERK_SECRET_KEY`. To change it, update it in Infisic
 infisical run --env=prod -- sh -c 'pnpm exec cf workers secrets update CLERK_SECRET_KEY --worker liqueur-solutions --type secret_text --text "$CLERK_SECRET_KEY"'
 ```
 
-Previews use the test key, set once in the dashboard under Settings, Variables and secrets, Previews Base.
+Previews use the test key. `cf` can't set it yet, so this uses Wrangler. It applies to previews created afterwards:
+
+```bash
+infisical run --env=dev -- sh -c 'printf %s "$CLERK_SECRET_KEY" | pnpm dlx wrangler preview base-config secret put CLERK_SECRET_KEY --worker-name liqueur-solutions'
+```
