@@ -3,7 +3,8 @@ import type { PlaywrightTestConfig } from '@playwright/test';
 const config: PlaywrightTestConfig = {
 	webServer: {
 		// Preview mode, so tests use test accounts and don't report errors to Rollbar
-		command: 'pnpm vite build --mode preview && pnpm preview',
+		command:
+			'pnpm exec cf d1 migrations apply 15b78121-0d68-46b0-b8c1-e8058593e2e0 --local && pnpm vite build --mode preview && pnpm preview',
 		port: 4173,
 	},
 	testDir: 'tests',

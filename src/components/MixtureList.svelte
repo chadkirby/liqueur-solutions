@@ -12,6 +12,7 @@
 
 	import AuthButtons from './AuthButtons.svelte';
 	import { persistenceContext } from '#lib/persistence.js';
+	import { toggleStar } from '#lib/keep-mixture.js';
 
 	interface Props {
 		mixtureStore: MixtureStore;
@@ -42,7 +43,7 @@
 
 	async function handleStar(event?: Event) {
 		event?.preventDefault();
-		await persistenceContext.toggleStar(storeId);
+		await toggleStar(storeId);
 	}
 </script>
 

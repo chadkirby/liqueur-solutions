@@ -1,7 +1,8 @@
 import prepareIndexedDB from '@signaldb/indexeddb';
 import { browser } from '$app/env';
 
-const databaseName = (name: string) => `signaldb-${name}`;
+const PREFIX = 'signaldb-';
+const databaseName = (name: string) => PREFIX + name;
 
 /**
  * Open the IndexedDB database that holds one collection.
@@ -25,4 +26,13 @@ export function deleteStorage(name: string) {
 		request.onsuccess = request.onblocked = () => resolve();
 		request.onerror = () => reject(request.error);
 	});
+}
+
+/** The names of the collections that have a database */
+export async function storedNames() {
+	const databases = await indexedDB.databases();
+	return databases
+		.map(({ name = '' }) => name)
+		.filter((name) => name.startsWith(PREFIX))
+		.map((name) => name.slice(PREFIX.length));
 }

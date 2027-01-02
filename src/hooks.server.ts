@@ -1,7 +1,8 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { createClerkClient } from '@clerk/backend';
-import { PUBLIC_CLERK_PUBLISHABLE_KEY } from '$app/env/public';
+import { PUBLIC_CLERK_PUBLISHABLE_KEY, PUBLIC_SIGN_IN } from '$app/env/public';
 import { CLERK_SECRET_KEY } from '$app/env/private';
+import { authFor } from '#lib/server/auth-for.js';
 
 // Initialize Clerk backend client for server-side authentication
 const clerkClient = createClerkClient({
@@ -10,9 +11,21 @@ const clerkClient = createClerkClient({
 });
 
 /**
- * Handle incoming requests, authenticate via Clerk, and populate locals.userId
+ * Handle incoming requests, check who is signed in, and populate locals.userId
  */
 export const handle: Handle = async ({ event, resolve }) => {
+	if (PUBLIC_SIGN_IN === 'better-auth') {
+		// Better Auth answers these itself
+		if (event.url.pathname.startsWith('/api/auth/')) return resolve(event);
+		try {
+			const session = await authFor(event.url).api.getSession({ headers: event.request.headers });
+			event.locals.userId = session?.user.id;
+		} catch (err) {
+			console.error('Checking the session failed:', err);
+		}
+		return resolve(event);
+	}
+
 	try {
 		const authState = await clerkClient.authenticateRequest(event.request);
 		const authObject = authState.toAuth();

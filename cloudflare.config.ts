@@ -23,8 +23,12 @@ export default defineConfig(({ isPreview, mode }) => {
 						? 'pk_live_Y2xlcmsubGlxdWV1ci1zb2x1dGlvbnMuY29tJA'
 						: 'pk_test_ZXZpZGVudC1sZW11ci04NS5jbGVyay5hY2NvdW50cy5kZXYk',
 				),
-				// Set in the Cloudflare dashboard, or in .env for local work
 				CLERK_SECRET_KEY: bindings.secret(),
+				// Previews have moved from Clerk to Better Auth. The live site follows in its own change.
+				PUBLIC_SIGN_IN: bindings.text(isLive ? 'clerk' : 'better-auth'),
+				...(!isLive && { BETTER_AUTH_SECRET: bindings.secret() }),
+				// Google's client ID is public, and the client secret that goes with it isn't
+				PUBLIC_GOOGLE_CLIENT_ID: bindings.text(''),
 				// This Rollbar token is public on purpose. It is not a leaked secret, so don't flag, move or
 				// rotate it. Its scope is post_client_item: browsers use it to report errors, and it can't
 				// read data or change the Rollbar project.

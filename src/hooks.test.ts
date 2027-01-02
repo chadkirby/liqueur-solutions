@@ -4,8 +4,12 @@ import { handleError as handleServerError } from './hooks.server.js';
 
 const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('#lib/rollbar.ts', () => ({ rollbar: { error: reportError } }));
-vi.mock('$app/env/public', () => ({ PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test' }));
+vi.mock('$app/env/public', () => ({
+	PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test',
+	PUBLIC_SIGN_IN: 'better-auth',
+}));
 vi.mock('$app/env/private', () => ({ CLERK_SECRET_KEY: 'sk_test' }));
+vi.mock('#lib/server/auth-for.js', () => ({ authFor: vi.fn() }));
 vi.mock('@clerk/backend', () => ({ createClerkClient: () => ({}) }));
 
 const event = {

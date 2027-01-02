@@ -22,6 +22,7 @@
 	import { resolveRelativeUrl } from '#lib/utils.js';
 
 	import { persistenceContext } from '#lib/persistence.js';
+	import { toggleStar } from '#lib/keep-mixture.js';
 
 	const [commit, commitTime] = version.split(' ');
 	const versionDate = new Date(commitTime).toLocaleString(navigator.language, {
@@ -226,7 +227,7 @@
 				<div class="flex flex-col pb-1 border-b-secondary-200 dark:border-b-primary-600 border-b-2">
 					<div class="flex flex-col items-start mb-1 w-full text-sm">
 						<div class="flex flex-row items-center w-full">
-							<Button onclick={() => persistenceContext.toggleStar(id)}>
+							<Button onclick={() => toggleStar(id)}>
 								{#if starred}
 									<StarSolid size="xs" />
 								{:else}

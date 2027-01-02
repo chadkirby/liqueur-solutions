@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { stubSession } from './saved-data.js';
 
 const sharedMixture =
 	'gz=H4sIAFnxWGcAA43QTW6DMBAF4Lt4HUUG%2F3OO7qos3OCqVrGN8BgCEXevqeomEpGS1Ugzb77FuyKYe4Ma5OwF0mDQAZ2D64M3HiJq3q%2FIa7fd88G2ec7LRbkQhbMir1oNGjUvIwa%2BtA9dsUZIc4Io6fy5t27ZMXRpe6f4iLGQnNRSEVoruq6Hf3rSYIYC24Vg8w1y0Xu3BIvK1FGpuiJcVJgzgXlmT%2FdyQf04MMJwz1v5XK0wfmRACHzqqJV0T8TJGDD%2Bl4np4%2B1vm85DiFulTsdcJsvuaf0BprabO7cBAAA%3D';
@@ -109,6 +110,8 @@ test('a copy of a mixture survives slow storage and a reload', async ({ page }) 
 });
 
 test('importing a file saves each distinct mixture once', async ({ page }) => {
+	await stubSession(page, { signedIn: true }); // Starring takes an account
+	await page.route(/\/api\/(mixtures|ingredients)/, (route) => route.abort());
 	const expectSlowStorage = await slowDownStorage(page);
 	const sawError = await watchForErrorFlash(page);
 	await page.goto('/new');

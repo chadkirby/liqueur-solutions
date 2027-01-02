@@ -11,7 +11,7 @@ import {
 } from '#lib/data-format.js';
 import { browser } from '$app/env';
 import { deepEqual } from './deep-equal.js';
-import { deleteStorage, openStorage } from './storage.js';
+import { deleteStorage, openStorage, storedNames } from './storage.js';
 import { syncManager } from './sync-manager.js';
 
 function listen(collection: SchemaCollection<any, any>, name: string) {
@@ -130,6 +130,23 @@ export const persistenceContext = {
 		console.log('Starting sync for all collections');
 		await syncManager.startAll();
 		await syncManager.isReady();
+	},
+	/**
+	 * Ingredients only sync while their mixture is open. Send the ones that never have, such as those
+	 * made before signing up, or other devices get mixtures without ingredients.
+	 */
+	async sendUnsentIngredients() {
+		if (!browser || !isSyncing) return;
+		await persistenceContext.isReady();
+		const stored = await storedNames();
+		const mixtures = getMixturesCollection()!.find({}, { reactive: false }).fetch();
+		for (const { id } of mixtures) {
+			const collectionId = getIngredientsCollectionId(id);
+			if (!stored.includes(ingredientsIndexedDbName(id))) continue;
+			if (await syncManager.hasSynced(collectionId)) continue;
+			getIngredientsCollection(id);
+			await syncManager.sync(collectionId);
+		}
 	},
 	async stopSync() {
 		isSyncing = false;
@@ -254,6 +271,11 @@ export const persistenceContext = {
 				await deleteStorage(ingredientsIndexedDbName(id));
 			}),
 		);
+	},
+	/** Delete every mixture from this browser. Reload the page afterwards. */
+	async deleteEverything() {
+		await persistenceContext.dispose(); // An open database can't be deleted
+		await Promise.all((await storedNames()).map(deleteStorage));
 	},
 	async toggleStar(id: string) {
 		const mixturesCollection = getMixturesCollection();

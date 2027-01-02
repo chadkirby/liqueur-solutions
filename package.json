@@ -72,6 +72,7 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@better-auth/passkey": "^1.7.32",
 		"@castlenine/svelte-qrcode": "^2.3.0",
 		"@clerk/backend": "^3.41.0",
 		"@clerk/clerk-js": "^6.50.6",
@@ -82,6 +83,7 @@
 		"@signaldb/indexeddb": "^2.0.1",
 		"@signaldb/svelte": "^2.0.0",
 		"@signaldb/sync": "^2.1.1",
+		"better-auth": "^1.7.32",
 		"fflate": "^0.8.4",
 		"lodash.debounce": "^4.0.8",
 		"nanoid": "^5.1.16",
