@@ -206,7 +206,10 @@
 		</div>
 	{:else if mixtureStore}
 		<FilesDrawer {mixtureStore} />
-		<MixtureList {mixtureStore} bind:isAdding />
+		<!-- A copy has the same ingredient IDs, so start over, or what is open would carry over to it -->
+		{#key mixtureStore.storeId}
+			<MixtureList {mixtureStore} bind:isAdding />
+		{/key}
 		{#if wideScreen.current}
 			<TotalsPanel {mixtureStore} />
 		{:else}
