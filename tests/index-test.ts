@@ -115,6 +115,9 @@ test('can show files drawer', async ({ page }) => {
 	await page.goto(standardMixture);
 	await page.getByLabel('Files').click();
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).toBeVisible();
+	await expect(page.getByTestId('app-version')).toHaveText(
+		/^Version \w+ \d+, 20\d\d.+\([0-9a-f]{7,}\)$/,
+	);
 	// click outside the drawer to close it
 	await page.mouse.click(page.viewportSize()!.width - 100, 100);
 	await expect(page.getByRole('heading', { name: 'Saved Mixtures' })).not.toBeVisible();
