@@ -4,7 +4,7 @@
 	import QRCode from '@castlenine/svelte-qrcode';
 	import { MixtureStore } from '#lib/mixture-store.svelte.js';
 	import { shareModal } from '#lib/share-modal-store.svelte.ts';
-	import { serializeToUrl } from '#lib/url-serialization.js';
+	import { createShareLink, type ShareLink } from '#lib/share.js';
 
 	import CloseIcon from '../ui-primitives/CloseIcon.svelte';
 
@@ -21,16 +21,27 @@
 		dialogElement?.focus();
 	}
 
+	let link = $state.raw<ShareLink | null>(null);
+	$effect(() => {
+		link = null;
+		if (!shareModal.isOpen) return;
+		let isCurrent = true;
+		createShareLink(mixtureStore.name, mixtureStore.mixture).then((newLink) => {
+			if (isCurrent) link = newLink;
+		});
+		return () => (isCurrent = false);
+	});
+
 	let downloadUrl = $state('');
 	let toastStatus = $state(false);
 
 	const btnClass =
-		'inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white p-1 text-center text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-hidden focus:ring-4 focus:ring-gray-200';
+		'inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white p-1 text-center text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-hidden focus:ring-4 focus:ring-gray-200 disabled:opacity-50';
 
 	const copyUrlToClipboard = async () => {
-		const url = serializeToUrl(mixtureStore.name, mixtureStore.mixture).toString();
+		if (!link) return;
 		try {
-			await navigator.clipboard.writeText(url);
+			await navigator.clipboard.writeText(link.url);
 			toastStatus = true;
 			setTimeout(() => {
 				toastStatus = false;
@@ -92,13 +103,37 @@
 
 {#snippet content()}
 	<div id="qr-code" class="flex flex-col content-center items-center gap-2">
-		<QRCode
-			data={serializeToUrl(mixtureStore.name, mixtureStore.mixture).toString()}
-			size={256}
-			downloadUrlFileFormat="png"
-			dispatchDownloadUrl
-			on:downloadUrlGenerated={(event) => handleDownloadUrlGenerated(event.detail.url)}
-		/>
+		<div class="flex h-64 w-64 items-center justify-center">
+			{#if link}
+				<QRCode
+					data={link.url}
+					size={256}
+					downloadUrlFileFormat="png"
+					dispatchDownloadUrl
+					on:downloadUrlGenerated={(event) => handleDownloadUrlGenerated(event.detail.url)}
+				/>
+			{:else}
+				<p class="text-gray-500">Making a link...</p>
+			{/if}
+		</div>
+		<p class="min-h-6 text-center text-sm text-gray-600">
+			{#if link?.problem === 'signed-out'}
+				This is a long link.
+				<a
+					href={`/sign-in?next=${encodeURIComponent(`/${mixtureStore.storeId}/edit`)}`}
+					class="text-blue-600 hover:underline"
+				>
+					Sign in
+				</a>
+				to get short ones.
+			{:else if link?.problem}
+				A short link couldn’t be made, so this is a long one.
+			{:else if link}
+				<span class="select-all font-mono text-gray-900">
+					{link.url.replace(/^https?:\/\//, '')}
+				</span>
+			{/if}
+		</p>
 		{#if toastStatus}
 			<div
 				role="status"
@@ -110,9 +145,13 @@
 		{/if}
 
 		<div class="flex flex-row justify-center gap-2">
-			<button type="button" class={btnClass} onclick={copyUrlToClipboard}>Copy URL</button>
-			<button type="button" class={btnClass} onclick={copyImage}>Copy QR Code</button>
-			{#if downloadUrl}
+			<button type="button" class={btnClass} disabled={!link} onclick={copyUrlToClipboard}>
+				Copy URL
+			</button>
+			<button type="button" class={btnClass} disabled={!link} onclick={copyImage}>
+				Copy QR Code
+			</button>
+			{#if link && downloadUrl}
 				<a
 					class={btnClass}
 					href={downloadUrl}
